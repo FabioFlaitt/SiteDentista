@@ -60,6 +60,6 @@
     "postcss": "8.5.33",
     "prettier": "3.3.3",
     "tailwindcss": "3.4.19",
-    "typescript": "5.9.3"
+    "typescript": "7.0.2"
   }
 }
