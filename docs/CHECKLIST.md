@@ -45,8 +45,8 @@ Marque cada item antes de considerar o site pronto para publicação.
 - [ ] Rate limit por IP em `/api/analytics/events` e `/api/auth/login`.
 - [ ] Respostas com `Cache-Control: no-store` e cabeçalhos de segurança.
 - [ ] Migrações aplicadas na inicialização; tabela `DataProtectionKeys` criada.
-- [ ] `dotnet test` (110 testes) e `dotnet list package --vulnerable` sem pendências.
-- [ ] **Migrar para .NET 10 LTS** (o .NET 8 saiu de suporte em 10/11/2026).
+- [ ] `dotnet test` (134 testes) e `dotnet list package --vulnerable` sem pendências.
+- [x] **Migrar para .NET 10 LTS** (feito em 09/12/2026; o .NET 8 saiu de suporte em 10/11/2026).
 
 ## Infraestrutura
 

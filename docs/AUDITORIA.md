@@ -24,7 +24,7 @@ Legenda de status: ✅ corrigido · ⏳ pendente (motivo indicado) · 📝 decis
 | C4 | Deploy | `render.yaml` usava `runtime: dotnet`, que não existe na Render. | ✅ `backend/Dockerfile` + `runtime: docker` |
 | C5 | Deploy | A Render entrega a conexão como URL `postgresql://`, formato que o Npgsql não aceita. | ✅ conversão automática + testes |
 | C6 | Deploy/Auth | CORS de produção sem `https://` (nunca casava) e site/API em `*.onrender.com` = sites diferentes: o cookie do painel nunca voltaria. | ✅ origens explícitas; domínio próprio documentado como requisito |
-| C7 | Plataforma | **.NET 8 sem suporte desde 10/11/2026** (sem correções de segurança). | ⏳ ver §7 — passos prontos, SDK 10 não pôde ser instalado nesta sessão |
+| C7 | Plataforma | **.NET 8 sem suporte desde 10/11/2026** (sem correções de segurança). | ✅ migrado para o **.NET 10 LTS** em 09/12/2026 (ver §8) |
 | C8 | Plataforma | Angular 18 sem suporte, com 4 vulnerabilidades *high* (XSS) em dependências de produção. | ✅ Angular **21 LTS**; `npm audit` de produção = 0 |
 
 ### Alta
@@ -174,7 +174,7 @@ credenciais — por definição); publicação na Render e regras no Cloudflare.
 
 ## 7. O que não foi possível fazer e por quê
 
-- **Migração para .NET 10 LTS (C7).** A instalação do SDK .NET 10 nesta máquina foi bloqueada pela
+- **Migração para .NET 10 LTS (C7)** — *feita em 09/12/2026, ver §8.* Na época, a instalação do SDK .NET 10 nesta máquina foi bloqueada pela
   política de permissões da sessão, e não é seguro entregar uma troca de framework sem compilar e
   testar. Passos (≈1 h com o SDK instalado): `Directory.Build.props` → `net10.0`; `global.json` →
   SDK `10.0.x`; pacotes `Microsoft.*`/EF Core/Npgsql → `10.0.x`; Swashbuckle → versão com suporte a
@@ -198,6 +198,13 @@ credenciais — por definição); publicação na Render e regras no Cloudflare.
 | Dependências | Produção: 0 vulnerabilidades (npm e NuGet). Ferramentas de desenvolvimento: `npm audit fix` (sem `--force`) de 30 para 26 avisos; os restantes (servidor do Karma, `tar` da CLI) exigem versão maior e não vão para produção. |
 | Servidor de desenvolvimento só local | `npm start` não usa mais `--host 0.0.0.0` (expunha a máquina de desenvolvimento à rede local). |
 
-**Continua pendente:** migração para o .NET 10 (C7), que é hoje o principal risco: o .NET 8 está sem
-correções de segurança desde 10/11/2026. Propostas: verificação em duas etapas (TOTP) para o
+**Migração para o .NET 10 LTS (C7), também em 09/12/2026:** SDK 10.0.405; `net10.0`; pacotes
+Microsoft/EF Core 10.0.16, Npgsql 10.0.4, Swashbuckle 10.3.1 (`Microsoft.OpenApi` 2.x);
+`KnownIPNetworks` no lugar do obsoleto `KnownNetworks`; fábrica de testes ajustada ao EF Core 9+
+(remove `IDbContextOptionsConfiguration<T>`); `Dockerfile` e workflow em 10.0. Verificado: build
+Release sem avisos, 134/134 testes, `has-pending-model-changes` = nenhuma (o EF 9+ recusaria migrar
+com o modelo divergente), script SQL das migrações gerado com o Npgsql 10, e a API publicada sobe
+até a conexão com o banco. **Não verificado:** imagem Docker e PostgreSQL reais (ausentes na máquina).
+
+**Propostas:** verificação em duas etapas (TOTP) para o
 painel, Turnstile no login (B7) e cifrar as chaves do Data Protection guardadas no banco.

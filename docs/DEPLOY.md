@@ -15,7 +15,7 @@ Guia completo para publicar frontend e backend em produção. **Nenhum deploy fo
 
 - Repositório no GitHub com o conteúdo deste monorepositório.
 - Conta na Vercel (frontend).
-- Hospedagem compatível com .NET 8 para o backend. Opções em ordem de preferência:
+- Hospedagem compatível com .NET 10 para o backend. Opções em ordem de preferência:
   1. **Azure App Service** (plano B1+) — recomendado por integração nativa com .NET.
   2. **Render / Railway / Fly.io** — alternativas simples via Dockerfile.
 - Banco **PostgreSQL 16** gerenciado (Azure Flexible Server, Supabase, Neon, Render).
@@ -136,7 +136,7 @@ Alternativa: GitHub Actions com `azure/webapps-deploy@v3` (não incluído por pa
 
 ## 4. Alternativa: Render / Railway / Fly.io
 
-Qualquer host .NET 8 com PostgreSQL serve. Para Render:
+Qualquer host .NET 10 com PostgreSQL serve. Para Render:
 
 1. Crie um "Web Service" apontando para o repo, root `backend`.
 2. Build command: `dotnet publish BrunaMolina.Api -c Release -o out`.

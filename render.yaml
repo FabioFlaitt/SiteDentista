@@ -108,7 +108,7 @@ services:
         source: /*
         destination: /index.csr.html
 
-  # ---------- API (Web Service, .NET 8 em Docker) ----------
+  # ---------- API (Web Service, .NET 10 em Docker) ----------
   # A Render não tem runtime .NET nativo ("runtime: dotnet" não existe): usa o
   # backend/Dockerfile.
   - type: web

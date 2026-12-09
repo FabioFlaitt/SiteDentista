@@ -4,8 +4,8 @@ Site institucional + painel administrativo da cirurgiã-dentista **Dra. Bruna Na
 (CRO-SP 145594).
 
 > **Status (22/11/2026):** auditoria técnica concluída e correções aplicadas — ver
-> [`docs/AUDITORIA.md`](docs/AUDITORIA.md). Pendente principal: migrar a API para **.NET 10 LTS**
-> (o .NET 8 saiu de suporte em 10/11/2026). Nenhum deploy foi executado a partir deste repositório.
+> [`docs/AUDITORIA.md`](docs/AUDITORIA.md). A API foi migrada para o **.NET 10 LTS** em
+> 09/12/2026 (o .NET 8 saiu de suporte em 10/11/2026). Nenhum deploy foi executado a partir deste repositório.
 
 ## Visão geral
 

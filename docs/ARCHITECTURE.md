@@ -5,7 +5,7 @@
 > Docker; autenticação pelo cookie do Identity com papel `Admin` obrigatório; chaves de sessão no
 > banco; medição de acessos sem cookies com visitas e origem agregada (o modelo `analytics_events`
 > não guarda mais hash de user-agent nem URL de origem); páginas públicas pré-renderizadas no build (SSG, como previsto no ADR-006) e painel renderizado no navegador;
-> .NET 8 fora de suporte desde 10/11/2026 — migração para .NET 10 pendente.
+> API migrada para o .NET 10 LTS em 09/12/2026 (o .NET 8 saiu de suporte em 10/11/2026) — ver ADR-001.
 
 
 Documento oficial da Etapa 1 do projeto. Define arquitetura, tecnologias, versões, árvore de arquivos e decisões técnicas antes da implementação.
@@ -91,10 +91,10 @@ Nenhuma camada abaixo depende da camada acima. `Api` depende de `Application` e 
 | Ícones | lucide-angular | Open-source, leves, bom contraste, encaixam com estética minimalista. |
 | Gráficos | ng2-charts (com Chart.js 4) | Wrapper mantido para Angular; cobre linhas, barras, doughnut usados no dashboard. |
 | Lint | ESLint 9 (flat config) + Prettier 3 | Padronização e CI. |
-| Backend | ASP.NET Core 8 (LTS) | **.NET 8 é o LTS atual (suporte até nov/2026)**. O briefing menciona ".NET 10 LTS, ou LTS suportada mais adequada" — **.NET 10 ainda não existe como LTS em 2026-10**; a próxima LTS prevista é .NET 10 em nov/2025, mas no momento desta especificação **.NET 8 LTS é a escolha segura e documentada**. Decisão registrada abaixo. |
-| ORM | EF Core 8 | Alinhado a .NET 8 LTS. |
-| DB | PostgreSQL 16 + Npgsql.EntityFrameworkCore.PostgreSQL 8.x | Exigência do briefing; open-source; bom suporte a JSON e índices. |
-| Docs API | Swashbuckle.AspNetCore 6.x (OpenAPI) | Padrão de mercado para OpenAPI em .NET 8. |
+| Backend | ASP.NET Core 10 (LTS) | .NET 10 LTS, com suporte até nov/2028 (o .NET 8 saiu de suporte em 10/11/2026). Ver ADR-001. |
+| ORM | EF Core 10 | Alinhado ao .NET 10 LTS. |
+| DB | PostgreSQL 16 + Npgsql.EntityFrameworkCore.PostgreSQL 10.x | Exigência do briefing; open-source; bom suporte a JSON e índices. |
+| Docs API | Swashbuckle.AspNetCore 10.x (OpenAPI, só em desenvolvimento) | Padrão de mercado para OpenAPI em .NET. |
 | Auth | Cookie-based auth + ASP.NET Identity (hash PBKDF2) **ou** JWT com refresh token em cookie HttpOnly | O briefing exige hash seguro e cookies HttpOnly quando aplicável. Vamos adotar **Identity + cookie auth** por simplicidade e por já incluir hash seguro, lockout e CSRF integrados ao framework. Documentado. |
 | Testes backend | xUnit + FluentAssertions + Testcontainers (Postgres) | Padrão para integração; Testcontainers permite teste real do Postgres sem mocks. |
 | Testes frontend | Jasmine + Karma (padrão Angular) para unitários; Playwright opcional para e2e | Mínimo viável sem introduzir Jest manualmente. |
@@ -119,11 +119,11 @@ Nenhuma camada abaixo depende da camada acima. `Api` depende de `Application` e 
 | @angular-eslint/* | **18.x** |
 | eslint | **9.x** (flat config) |
 | prettier | **3.3.x** |
-| .NET SDK | **8.0.x LTS** |
-| Microsoft.AspNetCore.* | **8.0.x** |
-| EF Core / Npgsql.EntityFrameworkCore.PostgreSQL | **8.0.x** |
-| Swashbuckle.AspNetCore | **6.6.x** |
-| Microsoft.AspNetCore.Identity.EntityFrameworkCore | **8.0.x** |
+| .NET SDK | **10.0.x LTS** |
+| Microsoft.AspNetCore.* | **10.0.x** |
+| EF Core / Npgsql.EntityFrameworkCore.PostgreSQL | **10.0.x** |
+| Swashbuckle.AspNetCore | **10.3.x** |
+| Microsoft.AspNetCore.Identity.EntityFrameworkCore | **10.0.x** |
 | xUnit | **2.9.x** |
 | FluentAssertions | **6.12.x** |
 | Testcontainers.PostgreSql | **3.10.x** |
@@ -296,10 +296,11 @@ SiteDentista/
 
 ## 4. Decisões técnicas registradas (ADRs resumidos)
 
-### ADR-001 — .NET 8 LTS em vez de .NET 10
+### ADR-001 — .NET 8 LTS em vez de .NET 10 (substituído em 09/12/2026)
 **Contexto**: O briefing pede ".NET 10 LTS ou LTS suportada mais adequada".
 **Decisão**: Usar **.NET 8 LTS** (suporte oficial até novembro/2026). .NET 10 só se tornou disponível em novembro/2025 e seu ecossistema (Testcontainers, Npgsql, Swashbuckle) só se estabilizou em versões 10.x após 2026-01. Para garantir compatibilidade documentada e evitar versões "fantasma" que o briefing proíbe, fixamos **.NET 8**. Atualizar para .NET 10 pode ser feito posteriormente com `global.json` e revisão de dependências.
 **Consequências**: Templates, pacotes e documentação alinhados a .NET 8.
+**Atualização (09/12/2026)**: com o fim do suporte ao .NET 8 (10/11/2026), a API foi migrada para o **.NET 10 LTS** (suporte até nov/2028): pacotes 10.0.x, Npgsql 10, Swashbuckle 10, `KnownIPNetworks` no lugar de `KnownNetworks`. O modelo do EF não mudou (`dotnet ef migrations has-pending-model-changes`), então a migração inicial continua válida.
 
 ### ADR-002 — Angular 18 + Tailwind 3.4 (não Tailwind 4)
 **Contexto**: Tailwind 4 trouxe mudanças de engine (Oxide/Lightning CSS) ainda não totalmente integradas ao fluxo do Angular 18.
