@@ -106,8 +106,10 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
-// Revalida a sessão (senha trocada, usuário removido/bloqueado, papéis) a cada 5 min.
-builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(5));
+// Revalida a sessão no banco (logout, senha trocada, usuário removido/bloqueado, papéis)
+// a cada minuto: é o prazo máximo em que um cookie revogado ainda é aceito.
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval =
+    TimeSpan.FromSeconds(Math.Max(0, builder.Configuration.GetValue("Cookie:RevalidationIntervalSeconds", 60))));
 
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy(AuthorizationPolicies.Admin, policy => policy.RequireAuthenticatedUser().RequireRole(AppRoles.Admin));

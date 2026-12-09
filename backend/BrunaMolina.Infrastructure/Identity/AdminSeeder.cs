@@ -53,6 +53,14 @@ public static class AdminSeeder
             }
             logger.LogInformation("Usuário administrador criado pelo AdminSeed. Desligue AdminSeed:Enabled.");
         }
+        else
+        {
+            // O usuário já existe: a senha inicial na configuração só serve de risco (quem
+            // lê as variáveis de ambiente ganha a senha, se ela não foi trocada).
+            logger.LogWarning(
+                "AdminSeed:Enabled continua ligado, mas o administrador já existe. Desligue-o e " +
+                "apague AdminSeed:Password das variáveis de ambiente.");
+        }
 
         if (!await users.IsInRoleAsync(user, AppRoles.Admin))
         {

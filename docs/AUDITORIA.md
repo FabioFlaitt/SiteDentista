@@ -78,7 +78,7 @@ Legenda de status: ✅ corrigido · ⏳ pendente (motivo indicado) · 📝 decis
 
 **Backend (`backend/`)**
 - Autenticação com o cookie do Identity (`HttpOnly`, `Secure`, `SameSite=Strict`, `__Host-`),
-  revalidação da sessão a cada 5 min, papel `Admin` obrigatório, troca de senha, mensagens de
+  revalidação da sessão (hoje a cada 1 min, ver §8), papel `Admin` obrigatório, troca de senha, mensagens de
   senha em português, tempo de resposta igual para e-mail inexistente.
 - Proteções: limite por IP (login e eventos), checagem de `Origin`, CORS fechado, limites de
   corpo, cabeçalhos de segurança e `no-store`, cabeçalhos encaminhados do proxy, origem
@@ -185,3 +185,19 @@ credenciais — por definição); publicação na Render e regras no Cloudflare.
 - **Espaço em disco**: o disco C: chegou a 0 GB livres durante a sessão. Removi o cache de build do
   Angular gerado por mim (660 MB, regenerável); os builds seguintes usaram `CI=1` (sem cache).
   Vale liberar espaço antes de novos builds.
+
+## 8. Revisão de segurança — 09/12/2026
+
+| Medida | Detalhe |
+|---|---|
+| "Sair" revoga a sessão no servidor | O logout troca o *security stamp*: uma cópia do cookie (computador compartilhado, roubo) para de valer em até 1 min. Efeito colateral: sessões abertas em outros aparelhos também caem. Teste: `SessionRevocationTests`. |
+| Revalidação da sessão a cada 1 min | Antes 5 min. Configurável em `Cookie:RevalidationIntervalSeconds`. |
+| Login sem pista por tempo de resposta | Após 5 erros, um e-mail existente respondia na hora e um inexistente gastava o tempo de um hash, o que permitia descobrir contas. Agora os dois caminhos gastam o mesmo tempo. |
+| Aviso de `AdminSeed` esquecido | A API registra um aviso a cada inicialização se `AdminSeed:Enabled` continuar ligado com o administrador já criado. |
+| Trusted Types na CSP | `require-trusted-types-for 'script'; trusted-types angular angular#unsafe-bypass` no `render.yaml` e no `vercel.json`: injeção crua de HTML/script no DOM é bloqueada pelo navegador. Conferido com o build de produção servido com a CSP real (todas as páginas, navegação interna e mapa: 0 violações; controle positivo bloqueado). |
+| Dependências | Produção: 0 vulnerabilidades (npm e NuGet). Ferramentas de desenvolvimento: `npm audit fix` (sem `--force`) de 30 para 26 avisos; os restantes (servidor do Karma, `tar` da CLI) exigem versão maior e não vão para produção. |
+| Servidor de desenvolvimento só local | `npm start` não usa mais `--host 0.0.0.0` (expunha a máquina de desenvolvimento à rede local). |
+
+**Continua pendente:** migração para o .NET 10 (C7), que é hoje o principal risco: o .NET 8 está sem
+correções de segurança desde 10/11/2026. Propostas: verificação em duas etapas (TOTP) para o
+painel, Turnstile no login (B7) e cifrar as chaves do Data Protection guardadas no banco.

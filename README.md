@@ -96,10 +96,11 @@ dotnet list package --vulnerable --include-transitive
 
 - Painel protegido no servidor: sessão por cookie `HttpOnly` + `Secure` + `SameSite=Strict` +
   prefixo `__Host-`, papel **Admin** obrigatório em `/api/admin/*`, revalidação da sessão a cada
-  5 min, bloqueio de conta após 5 senhas erradas e limite de tentativas por IP.
+  1 min, "Sair" revoga a sessão no servidor (cópias do cookie deixam de valer), bloqueio por
+  conta+IP após 5 senhas erradas e limite de tentativas por IP.
 - Senhas com hash do ASP.NET Identity (PBKDF2); troca de senha em *Painel → Conta*.
 - CORS e checagem de `Origin` com lista fechada de origens; limites de tamanho de requisição.
-- Cabeçalhos de segurança: CSP, HSTS, `X-Frame-Options`, `nosniff`, `Permissions-Policy`;
+- Cabeçalhos de segurança: CSP (com Trusted Types), HSTS, `X-Frame-Options`, `nosniff`, `Permissions-Policy`;
   respostas da API com `Cache-Control: no-store`.
 - Nenhum segredo no repositório: tudo por variáveis de ambiente (`sync: false` na Render).
 
