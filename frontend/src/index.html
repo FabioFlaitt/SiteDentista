@@ -10,14 +10,13 @@
       content="Dra. Bruna Naiara Molina (CRO-SP 145594) — Cirurgiã-Dentista em Araraquara/SP. Atendimento odontológico com foco em estética, saúde e funcionalidade do sorriso."
     />
     <meta name="theme-color" content="#28484f" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <!-- Open Graph -->
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Fontes servidas pelo próprio site (sem Google Fonts): mais rápido e sem enviar o IP do visitante a terceiros. -->
+
+    <!-- Open Graph / prévia de links (WhatsApp, Instagram, Facebook) -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content="Dra. Bruna Molina — Odontologia" />
@@ -27,9 +26,44 @@
       content="Atendimento odontológico com atenção à estética, saúde e funcionalidade do sorriso. CRO-SP 145594."
     />
     <meta property="og:url" content="https://www.drabrunamolina.com.br/" />
+    <meta property="og:image" content="https://www.drabrunamolina.com.br/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Sala de atendimento do consultório da Dra. Bruna Molina em Araraquara/SP"
+    />
     <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Dados estruturados (somente dados confirmados; JSON-LD não é executado, então não conflita com a CSP) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Dentist",
+        "name": "Dra. Bruna Naiara Molina — Cirurgiã-Dentista",
+        "description": "Atendimento odontológico em Araraquara/SP. CRO-SP 145594.",
+        "url": "https://www.drabrunamolina.com.br/",
+        "image": "https://www.drabrunamolina.com.br/og-image.jpg",
+        "telephone": "+55-16-99750-2033",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "R. Voluntários da Pátria, 2411 - Jardim Nova America",
+          "addressLocality": "Araraquara",
+          "addressRegion": "SP",
+          "postalCode": "14801-320",
+          "addressCountry": "BR"
+        },
+        "sameAs": ["https://www.instagram.com/drabrunamolina/", "https://linktr.ee/drabrunamolina"]
+      }
+    </script>
   </head>
   <body class="font-sans antialiased bg-surface text-brand-900">
     <app-root></app-root>
+    <noscript>
+      <p style="padding: 1rem; font-family: sans-serif">
+        Este site precisa de JavaScript. Contato: WhatsApp (16) 99750-2033 — R. Voluntários da
+        Pátria, 2411, Araraquara/SP. Dra. Bruna Naiara Molina, CRO-SP 145594.
+      </p>
+    </noscript>
   </body>
 </html>

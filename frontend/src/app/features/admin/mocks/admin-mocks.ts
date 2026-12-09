@@ -1,22 +1,25 @@
 /**
- * Dados simulados exclusivos para desenvolvimento e demonstração do painel.
- * Nunca são misturados com produção: a flag `isMock: true` acompanha cada payload.
- * Em produção, `environment.useMockAdminData = false` e os componentes consultam a API real.
+ * Dados SIMULADOS, exclusivos de desenvolvimento/demonstração do painel.
+ * Todo objeto sai com `isMock: true` e a interface mostra o selo "Dados de
+ * demonstração". Em produção (`useMockAdminData: false`) nada daqui é usado.
  */
 import {
+  AccessOverview,
+  CloudflareAnalytics,
+  DailyAccessPoint,
   LocationBreakdown,
   LocationSummary,
-  TrafficSummary,
   WhatsAppClicksSummary,
 } from '../../../core/models/analytics.model';
-import type { PeriodFilter } from '../../../core/services/admin-analytics.service';
+import type { PeriodFilter } from '../../../core/utils/period';
 
 function daysBetween(from: string, to: string): string[] {
-  const start = new Date(from);
-  const end = new Date(to);
+  const [fy, fm, fd] = from.split('-').map(Number);
+  const [ty, tm, td] = to.split('-').map(Number);
+  const current = new Date(Date.UTC(fy, fm - 1, fd));
+  const end = new Date(Date.UTC(ty, tm - 1, td));
   const out: string[] = [];
-  const current = new Date(start);
-  while (current <= end) {
+  while (current <= end && out.length <= 366) {
     out.push(current.toISOString().slice(0, 10));
     current.setUTCDate(current.getUTCDate() + 1);
   }
@@ -29,25 +32,74 @@ function pseudoRandom(seed: number): number {
 }
 
 export const adminMocks = {
-  trafficSummary(period: PeriodFilter): TrafficSummary {
-    const days = daysBetween(period.from, period.to);
-    let total = 0;
-    let unique = 0;
-    const series = days.map((date, i) => {
-      const visits = 20 + Math.floor(pseudoRandom(i + 1) * 60);
-      const uniqueVisitors = Math.floor(visits * (0.65 + pseudoRandom(i + 7) * 0.2));
-      total += visits;
-      unique += uniqueVisitors;
-      return { date, visits, uniqueVisitors };
+  overview(period: PeriodFilter): AccessOverview {
+    const series: DailyAccessPoint[] = daysBetween(period.from, period.to).map((date, i) => {
+      const pageViews = 18 + Math.floor(pseudoRandom(i + 1) * 40);
+      return {
+        date,
+        pageViews,
+        visits: Math.floor(pageViews * (0.45 + pseudoRandom(i + 9) * 0.15)),
+      };
     });
+    const pageViews = series.reduce((sum, p) => sum + p.pageViews, 0);
+    const visits = series.reduce((sum, p) => sum + p.visits, 0);
     return {
       rangeStart: period.from,
       rangeEnd: period.to,
-      totalVisits: total,
-      totalUniqueVisitors: unique,
-      comparisonAvailable: true,
-      previousPeriodVisits: Math.floor(total * 0.86),
+      timeZone: 'UTC-03:00',
+      hasData: true,
+      lastEventAt: new Date().toISOString(),
+      pageViews,
+      visits,
+      whatsAppClicks: Math.floor(visits * 0.08),
       series,
+      topPages: [
+        { path: '/', pageViews: Math.floor(pageViews * 0.46) },
+        { path: '/servicos', pageViews: Math.floor(pageViews * 0.22) },
+        { path: '/sobre', pageViews: Math.floor(pageViews * 0.14) },
+        { path: '/localizacao', pageViews: Math.floor(pageViews * 0.1) },
+        { path: '/contato', pageViews: Math.floor(pageViews * 0.08) },
+      ],
+      sources: [
+        { source: 'direct', visits: Math.floor(visits * 0.38) },
+        { source: 'search', visits: Math.floor(visits * 0.32) },
+        { source: 'social', visits: Math.floor(visits * 0.25) },
+        { source: 'referral', visits: Math.floor(visits * 0.05) },
+      ],
+      topReferrers: [
+        { host: 'google.com', visits: Math.floor(visits * 0.3) },
+        { host: 'l.instagram.com', visits: Math.floor(visits * 0.2) },
+        { host: 'linktr.ee', visits: Math.floor(visits * 0.05) },
+      ],
+      devices: [
+        { device: 'mobile', pageViews: Math.floor(pageViews * 0.74) },
+        { device: 'desktop', pageViews: Math.floor(pageViews * 0.22) },
+        { device: 'tablet', pageViews: Math.floor(pageViews * 0.04) },
+      ],
+      isMock: true,
+    };
+  },
+
+  /** Em desenvolvimento o Cloudflare aparece como "não configurado" — nada é inventado. */
+  cloudflareNotConfigured(period: PeriodFilter): CloudflareAnalytics {
+    return {
+      configured: false,
+      missingSettings: [
+        'Cloudflare:WebAnalytics:ApiToken',
+        'Cloudflare:WebAnalytics:AccountId',
+        'Cloudflare:WebAnalytics:SiteTag',
+      ],
+      rangeStart: period.from,
+      rangeEnd: period.to,
+      pageViews: 0,
+      visits: 0,
+      sampleInterval: null,
+      series: [],
+      topPages: [],
+      topReferrers: [],
+      devices: [],
+      countries: [],
+      fetchedAt: null,
       isMock: true,
     };
   },
@@ -64,30 +116,20 @@ export const adminMocks = {
   },
 
   whatsAppSummary(period: PeriodFilter): WhatsAppClicksSummary {
-    const days = daysBetween(period.from, period.to);
-    const devices: Array<'mobile' | 'desktop' | 'tablet' | 'unknown'> = [
-      'mobile',
-      'desktop',
-      'tablet',
-    ];
     const paths = ['/', '/servicos', '/contato', '/localizacao'];
-    let total = 0;
-    const entries = days.flatMap((date, i) =>
-      [0, 1].map((j) => {
-        const count = 1 + Math.floor(pseudoRandom(i * 7 + j) * 6);
-        total += count;
-        return {
-          timestamp: `${date}T${(10 + j * 4).toString().padStart(2, '0')}:00:00Z`,
-          path: paths[(i + j) % paths.length],
-          device: devices[(i + j) % devices.length],
-          count,
-        };
-      }),
+    const devices = ['mobile', 'desktop', 'tablet'] as const;
+    const entries = daysBetween(period.from, period.to).flatMap((date, i) =>
+      [0, 1].map((j) => ({
+        date,
+        path: paths[(i + j) % paths.length],
+        device: devices[(i + j) % devices.length],
+        count: 1 + Math.floor(pseudoRandom(i * 7 + j) * 4),
+      })),
     );
     return {
       rangeStart: period.from,
       rangeEnd: period.to,
-      total,
+      total: entries.reduce((sum, e) => sum + e.count, 0),
       entries,
       isMock: true,
     };

@@ -24,7 +24,7 @@ export class SeoService {
         const title = (data?.['title'] as string | undefined) ?? siteConfig.seo.defaultTitle;
         const description =
           (data?.['description'] as string | undefined) ?? siteConfig.seo.defaultDescription;
-        this.applyTags(title, description);
+        this.applyTags(title, description, data?.['robots'] as string | undefined);
       });
   }
 
@@ -36,12 +36,18 @@ export class SeoService {
     return route.snapshot.data ?? null;
   }
 
-  private applyTags(title: string, description: string): void {
+  private applyTags(title: string, description: string, robots?: string): void {
     this.title.setTitle(title);
     this.meta.updateTag({ name: 'description', content: description });
     this.meta.updateTag({ property: 'og:title', content: title });
     this.meta.updateTag({ property: 'og:description', content: description });
-    const canonical = `${environment.siteUrl.replace(/\/$/, '')}${this.router.url.split('?')[0]}`;
+    // Painel e páginas internas pedem para não ser indexados.
+    if (robots) {
+      this.meta.updateTag({ name: 'robots', content: robots });
+    } else {
+      this.meta.removeTag('name="robots"');
+    }
+    const canonical = `${environment.siteUrl.replace(/\/$/, '')}${this.router.url.split(/[?#]/)[0]}`;
     this.setCanonicalUrl(canonical);
     this.meta.updateTag({ property: 'og:url', content: canonical });
   }

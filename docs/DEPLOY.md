@@ -1,5 +1,12 @@
 # Deploy — Site Dra. Bruna Molina
 
+> **Atualização 22/11/2026 — alternativa não mantida.** A receita oficial é
+> [HOSTING.md](HOSTING.md) (Render + Docker + Cloudflare). Se usar este guia: o runtime
+> `DOTNETCORE:8.0` está fora de suporte (migre para .NET 10), o nome padrão do cookie agora é
+> `__Host-bm_session`, as chaves de sessão ficam no banco, a troca de senha é feita em
+> *Painel → Conta* e as variáveis completas estão em [HOSTING.md](HOSTING.md#variáveis-de-ambiente-da-api).
+
+
 Guia completo para publicar frontend e backend em produção. **Nenhum deploy foi executado por este guia** — ele descreve o passo a passo que precisa ser seguido por uma pessoa com acesso aos painéis.
 
 ---

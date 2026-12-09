@@ -1,5 +1,5 @@
-using System.Security.Cryptography;
-using System.Text;
+using BrunaMolina.Api.Configuration;
+using BrunaMolina.Api.Security;
 using BrunaMolina.Application.DTOs;
 using BrunaMolina.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -21,33 +21,25 @@ public sealed class AnalyticsController : ControllerBase
     }
 
     /// <summary>
-    /// Public endpoint used by the SPA to record page views and conversion events.
-    /// Server derives geolocation and user-agent hash; it does NOT trust client-supplied IDs.
+    /// Endpoint público usado pela SPA para registrar visualizações e cliques. Não aceita
+    /// identificadores do cliente: tipo de dispositivo e localização são derivados no
+    /// servidor, e nada que identifique a pessoa é gravado.
     /// </summary>
     [HttpPost("events")]
-    [EnableRateLimiting("public-events")]
+    [EnableRateLimiting(RateLimitPolicies.Events)]
+    [RequestSizeLimit(2048)]
     public async Task<IActionResult> CreateEvent([FromBody] AnalyticsEventRequest request, CancellationToken ct)
     {
-        var country = GetHeaderValue("CF-IPCountry") ?? GetHeaderValue("X-Vercel-IP-Country");
-        var region = GetHeaderValue("CF-Region") ?? GetHeaderValue("X-Vercel-IP-Country-Region");
-        var city = GetHeaderValue("CF-IPCity") ?? GetHeaderValue("X-Vercel-IP-City");
-        var hash = HashUserAgent(Request.Headers.UserAgent.ToString());
-
-        await _analytics.RecordEventAsync(request, country, region, city, hash, ct);
-        return Accepted();
-    }
-
-    private string? GetHeaderValue(string name) =>
-        Request.Headers.TryGetValue(name, out var values) ? values.ToString() : null;
-
-    private static string? HashUserAgent(string? userAgent)
-    {
-        if (string.IsNullOrEmpty(userAgent))
+        // Global Privacy Control: o navegador pediu para não ser medido.
+        if (Request.Headers.TryGetValue("Sec-GPC", out var gpc) && gpc.ToString() == "1")
         {
-            return null;
+            return Accepted();
         }
-        var bytes = Encoding.UTF8.GetBytes(userAgent);
-        var digest = SHA256.HashData(bytes);
-        return Convert.ToHexString(digest.AsSpan(0, 16));
+
+        var (country, region, city) = ClientRequestInfo.GetGeo(HttpContext);
+        var context = new AnalyticsRequestContext(Request.Headers.UserAgent.ToString(), country, region, city);
+
+        await _analytics.RecordEventAsync(request, context, ct);
+        return Accepted();
     }
 }

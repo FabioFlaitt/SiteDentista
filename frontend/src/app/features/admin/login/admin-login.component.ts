@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { AuthService } from '../../../core/services/auth.service';
+import { safeAdminReturnUrl } from '../../../core/guards/auth.guard';
+import { describeHttpError } from '../../../core/utils/loadable';
 
 @Component({
   selector: 'app-admin-login',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule],
+  imports: [ReactiveFormsModule, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="min-h-screen bg-surface-muted flex items-center justify-center p-4">
+    <main class="min-h-screen bg-surface-muted flex items-center justify-center p-4">
       <form
         [formGroup]="form"
         (ngSubmit)="submit()"
@@ -21,15 +22,19 @@ import { AuthService } from '../../../core/services/auth.service';
       >
         <header class="text-center space-y-1">
           <div
-            class="inline-flex w-12 h-12 rounded-xl bg-brand-50 text-brand-700 items-center
-                   justify-center"
-            aria-hidden="true"
+            class="inline-flex w-12 h-12 rounded-xl bg-brand-50 text-brand-700 items-center justify-center"
           >
-            <lucide-angular name="lock" [size]="22"></lucide-angular>
+            <lucide-angular name="lock" [size]="22" />
           </div>
           <h1 id="login-title" class="font-display text-2xl">Painel administrativo</h1>
-          <p class="text-sm text-brand-600">Acesso restrito.</p>
+          <p class="text-sm text-brand-700">Acesso restrito.</p>
         </header>
+
+        @if (denied) {
+          <div class="rounded-lg bg-accent-50 text-accent-900 text-sm p-3" role="alert">
+            Sua conta não tem permissão para acessar o painel.
+          </div>
+        }
 
         <label class="block">
           <span class="text-sm text-brand-700">E-mail</span>
@@ -38,14 +43,15 @@ import { AuthService } from '../../../core/services/auth.service';
             formControlName="email"
             autocomplete="username"
             class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2 text-sm"
+            [attr.aria-invalid]="showError('email')"
+            aria-describedby="email-error"
             required
           />
-          @if (showError('email', 'required')) {
-            <span class="text-xs text-red-700">Informe o e-mail.</span>
-          }
-          @if (showError('email', 'email')) {
-            <span class="text-xs text-red-700">E-mail inválido.</span>
-          }
+          <span id="email-error" class="text-xs text-red-800">
+            @if (showError('email')) {
+              Informe um e-mail válido.
+            }
+          </span>
         </label>
 
         <label class="block">
@@ -55,28 +61,28 @@ import { AuthService } from '../../../core/services/auth.service';
             formControlName="password"
             autocomplete="current-password"
             class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2 text-sm"
+            [attr.aria-invalid]="showError('password')"
+            aria-describedby="password-error"
             required
           />
-          @if (showError('password', 'required')) {
-            <span class="text-xs text-red-700">Informe a senha.</span>
-          }
+          <span id="password-error" class="text-xs text-red-800">
+            @if (showError('password')) {
+              Informe a senha.
+            }
+          </span>
         </label>
 
         @if (errorMessage()) {
-          <div class="rounded-lg bg-red-50 text-red-800 text-sm p-3" role="alert">
+          <div class="rounded-lg bg-red-50 text-red-900 text-sm p-3" role="alert">
             {{ errorMessage() }}
           </div>
         }
 
         <button type="submit" class="btn-primary w-full" [disabled]="loading()">
-          @if (loading()) {
-            <span>Entrando…</span>
-          } @else {
-            <span>Entrar</span>
-          }
+          {{ loading() ? 'Entrando…' : 'Entrar' }}
         </button>
       </form>
-    </section>
+    </main>
   `,
 })
 export class AdminLoginComponent {
@@ -85,16 +91,17 @@ export class AdminLoginComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
+  readonly denied = this.route.snapshot.queryParamMap.get('denied') === '1';
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(8)]],
+    password: ['', [Validators.required]],
   });
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
-  showError(control: 'email' | 'password', error: string): boolean {
+  showError(control: 'email' | 'password'): boolean {
     const c = this.form.controls[control];
-    return c.touched && c.hasError(error);
+    return c.touched && c.invalid;
   }
 
   submit(): void {
@@ -106,15 +113,18 @@ export class AdminLoginComponent {
     this.errorMessage.set(null);
     this.auth.login(this.form.getRawValue()).subscribe({
       next: () => {
-        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/admin/dashboard';
-        void this.router.navigateByUrl(returnUrl);
+        const target = safeAdminReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
+        void this.router.navigateByUrl(target);
       },
-      error: (err: { status?: number }) => {
+      error: (err: unknown) => {
         this.loading.set(false);
+        const status = err instanceof HttpErrorResponse ? err.status : undefined;
+        const serverMessage =
+          err instanceof HttpErrorResponse
+            ? (err.error as { message?: string } | null)?.message
+            : undefined;
         this.errorMessage.set(
-          err?.status === 401
-            ? 'Credenciais inválidas.'
-            : 'Não foi possível realizar o login. Tente novamente.',
+          status === 401 && serverMessage ? serverMessage : describeHttpError(err),
         );
       },
     });

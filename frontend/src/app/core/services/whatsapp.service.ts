@@ -1,46 +1,33 @@
 import { Injectable, inject } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
 import { siteConfig } from '../config/site.config';
 import { AnalyticsService } from './analytics.service';
 
 /**
- * Build and open WhatsApp links with pre-filled message, and record a conversion event.
+ * Monta links do WhatsApp com mensagem pré-preenchida e registra o clique (intenção
+ * de contato — não equivale a agendamento). O tipo de dispositivo é derivado pela
+ * API; o navegador só informa a página.
  */
 @Injectable({ providedIn: 'root' })
 export class WhatsAppService {
-  private readonly doc = inject(DOCUMENT);
   private readonly analytics = inject(AnalyticsService);
   private lastClickAt = 0;
   private readonly dedupeWindowMs = 1500;
 
   buildUrl(customMessage?: string): string {
     const message = customMessage ?? siteConfig.contact.whatsappMessage;
-    const encoded = encodeURIComponent(message);
-    return `${siteConfig.contact.whatsappUrl}?text=${encoded}`;
+    return `${siteConfig.contact.whatsappUrl}?text=${encodeURIComponent(message)}`;
   }
 
-  /**
-   * Called by any WhatsApp CTA. Deduplicates very fast repeated clicks (double-tap).
-   */
+  /** Chamado por qualquer botão de WhatsApp. Ignora toques duplos muito rápidos. */
   track(sourcePath: string, customMessage?: string): string {
     const now = Date.now();
     if (now - this.lastClickAt > this.dedupeWindowMs) {
       this.analytics.trackEvent({
         type: 'whatsapp_click',
-        path: sourcePath,
-        device: this.detectDevice(),
+        path: sourcePath.split(/[?#]/)[0] || '/',
       });
       this.lastClickAt = now;
     }
     return this.buildUrl(customMessage);
-  }
-
-  private detectDevice(): 'mobile' | 'tablet' | 'desktop' | 'unknown' {
-    const win = this.doc.defaultView;
-    if (!win) return 'unknown';
-    const ua = win.navigator.userAgent;
-    if (/iPad|Tablet|PlayBook|Silk/i.test(ua)) return 'tablet';
-    if (/Mobi|Android|iPhone|iPod/i.test(ua)) return 'mobile';
-    return 'desktop';
   }
 }

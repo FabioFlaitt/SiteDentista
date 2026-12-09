@@ -1,139 +1,126 @@
 # Site Dra. Bruna Molina — Odontologia
 
-Projeto web institucional + painel administrativo para a cirurgiã-dentista **Dra. Bruna Naiara Molina** (CRO-SP 145594).
+Site institucional + painel administrativo da cirurgiã-dentista **Dra. Bruna Naiara Molina**
+(CRO-SP 145594).
 
-> **Status atual**: Etapa 1 (arquitetura) concluída. Etapas 2 (frontend), 3 (backend) e 4 (deploy) em implementação neste repositório. Nenhum deploy foi executado.
+> **Status (22/11/2026):** auditoria técnica concluída e correções aplicadas — ver
+> [`docs/AUDITORIA.md`](docs/AUDITORIA.md). Pendente principal: migrar a API para **.NET 10 LTS**
+> (o .NET 8 saiu de suporte em 10/11/2026). Nenhum deploy foi executado a partir deste repositório.
 
 ## Visão geral
 
 Monorepositório com:
 
-- `frontend/` — SPA Angular 18 + Tailwind CSS, hospedada na Vercel.
-- `backend/` — ASP.NET Core 8 Web API + PostgreSQL, hospedada em serviço compatível com .NET.
-- `docs/` — arquitetura, deploy e analytics.
-- `.github/workflows/` — CI (lint, build, testes).
+- `frontend/` — **Angular 21** + Tailwind CSS 3.4. Páginas públicas pré-renderizadas no build (SSG) e
+  hidratadas no navegador; o painel roda só no navegador. Publicado como site estático (Render ou Vercel).
+- `backend/` — **ASP.NET Core 8** Web API + PostgreSQL 16, publicada na Render via Docker.
+- `docs/` — auditoria, hospedagem, Cloudflare, analytics e arquitetura.
+- `.github/` — CI (lint, testes, auditoria de dependências) + deploy, com Actions fixadas por SHA e Dependabot.
 
-A arquitetura completa, decisões técnicas e versões exatas estão em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+## Documentação
+
+| Documento | Conteúdo |
+|---|---|
+| [docs/AUDITORIA.md](docs/AUDITORIA.md) | Achados por prioridade, correções, validações e pendências |
+| [docs/HOSTING.md](docs/HOSTING.md) | Publicação na Render (receita oficial) |
+| [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md) | DNS, TLS, WAF, cache e comparação com o projeto de referência |
+| [docs/ANALYTICS.md](docs/ANALYTICS.md) | Medição de acessos, painel "Acessos" e integração com Cloudflare |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Arquitetura e decisões originais (Etapa 1) |
+| [docs/CHECKLIST.md](docs/CHECKLIST.md) | Checklist de validação antes de publicar |
 
 ## Dados oficiais da profissional
 
-Fonte única de verdade. Centralizados em [`frontend/src/app/core/config/site.config.ts`](frontend/src/app/core/config/site.config.ts).
+Fonte única de verdade: [`frontend/src/app/core/config/site.config.ts`](frontend/src/app/core/config/site.config.ts).
 
 | Campo | Valor |
 |---|---|
 | Nome | Dra. Bruna Naiara Molina |
 | Título | Cirurgiã-Dentista |
-| Registro | CRO-SP 145594 |
+| Registro | CRO-SP 145594 ([consulta pública do CRO-SP](https://cro-sp.implanta.net.br/servicosOnline/Publico/ConsultaInscritos/)) |
 | WhatsApp | (16) 99750-2033 — [wa.me/5516997502033](https://wa.me/5516997502033) |
 | Instagram | [@drabrunamolina](https://www.instagram.com/drabrunamolina/) |
 | Linktree | [linktr.ee/drabrunamolina](https://linktr.ee/drabrunamolina) |
 | Endereço | R. Voluntários da Pátria, 2411 — Jardim Nova America, Araraquara/SP, 14801-320 |
 
-Biografia, horários de funcionamento, lista final de serviços e eventual lista de diferenciais **não foram inventados** — ficam como campos editáveis com `TODO: validar com a profissional`.
+Biografia, formação, horários e serviços confirmados **não foram inventados**: ficam marcados como
+"a confirmar". Exemplos de credenciais aparecem só em desenvolvimento, com o selo "Exemplo —
+demonstração".
 
 ## Pré-requisitos
 
 | Ferramenta | Versão |
 |---|---|
-| Node.js | **20.17.x LTS** |
-| npm | 10.x |
-| .NET SDK | **8.0.x LTS** |
-| PostgreSQL | **16.x** |
-| Angular CLI (opcional) | 18.2.x |
+| Node.js | 22.12+ ou 24.x (CI usa 24) |
+| npm | 10+ |
+| .NET SDK | 8.0.4xx (migrar para 10.0 — ver auditoria) |
+| PostgreSQL | 16.x |
 
-Verifique com:
-
-```bash
-node -v
-npm -v
-dotnet --list-sdks
-psql --version
-```
-
-## Instalação local
-
-```bash
-# clonar
-git clone https://github.com/<user>/SiteDentista.git
-cd SiteDentista
-
-# copiar e preencher env
-cp .env.example .env
-
-# ----- frontend -----
-cd frontend
-npm ci
-npm start        # http://localhost:4200
-
-# ----- backend -----
-cd ../backend
-dotnet restore
-dotnet ef database update --project BrunaMolina.Infrastructure --startup-project BrunaMolina.Api
-dotnet run --project BrunaMolina.Api   # http://localhost:5080 — Swagger em /swagger
-```
-
-## Build de produção
+## Desenvolvimento local
 
 ```bash
 # frontend
 cd frontend
-npm run build       # artefato em frontend/dist/
+npm ci
+npm start                 # http://localhost:4200 (painel com dados de demonstração)
 
 # backend
 cd ../backend
-dotnet publish BrunaMolina.Api -c Release -o ./publish
+dotnet restore
+dotnet run --project BrunaMolina.Api   # http://localhost:5080 — Swagger em /swagger
 ```
 
-## Testes
+A API aplica as migrações do banco ao iniciar (connection string em `appsettings.Development.json`
+ou `ConnectionStrings__Default`). Nova migração:
+
+```bash
+dotnet ef migrations add <Nome> --project BrunaMolina.Infrastructure --startup-project BrunaMolina.Api --output-dir Persistence/Migrations
+```
+
+## Testes e qualidade
 
 ```bash
 # frontend
 cd frontend
 npm test -- --watch=false --browsers=ChromeHeadless
+npm run lint
+npm run format:check
+npm audit --omit=dev
 
 # backend
 cd ../backend
 dotnet test
+dotnet list package --vulnerable --include-transitive
 ```
 
-## Lint & formatação
+## Segurança (resumo)
 
-```bash
-# frontend
-cd frontend
-npm run lint
-npm run format
-```
+- Painel protegido no servidor: sessão por cookie `HttpOnly` + `Secure` + `SameSite=Strict` +
+  prefixo `__Host-`, papel **Admin** obrigatório em `/api/admin/*`, revalidação da sessão a cada
+  5 min, bloqueio de conta após 5 senhas erradas e limite de tentativas por IP.
+- Senhas com hash do ASP.NET Identity (PBKDF2); troca de senha em *Painel → Conta*.
+- CORS e checagem de `Origin` com lista fechada de origens; limites de tamanho de requisição.
+- Cabeçalhos de segurança: CSP, HSTS, `X-Frame-Options`, `nosniff`, `Permissions-Policy`;
+  respostas da API com `Cache-Control: no-store`.
+- Nenhum segredo no repositório: tudo por variáveis de ambiente (`sync: false` na Render).
 
-## Scripts úteis
+## Analytics (resumo)
 
-| Comando | O que faz |
-|---|---|
-| `npm start` (frontend) | Dev server Angular |
-| `npm run build` (frontend) | Build de produção |
-| `npm run build:ssr` (frontend) | Build com prerender das rotas públicas |
-| `npm test` (frontend) | Testes Jasmine/Karma |
-| `dotnet run --project BrunaMolina.Api` | Executa a API |
-| `dotnet ef migrations add <Name>` | Nova migration EF Core |
-| `dotnet test` | Testes xUnit |
+Medição própria **sem cookies e sem dados pessoais** (página, domínio de origem, início de visita,
+tipo de aparelho, hora cheia), visível só no painel, de forma agregada, na aba **Acessos**.
+Integração opcional com o Cloudflare Web Analytics. Detalhes em [docs/ANALYTICS.md](docs/ANALYTICS.md).
+
+## Imagens responsivas
+
+As fotos ficam em `frontend/public/images/<nome>.jpg` (original) com variantes
+`<nome>-480.webp`, `<nome>-800.webp` e `<nome>-960.webp` (retratos) ou `-1280.webp` (paisagem),
+usadas pelo componente `app-responsive-image`. Ao trocar uma foto, gere as variantes de novo, por
+exemplo com [sharp](https://sharp.pixelplumbing.com/) (`resize({ width }).webp({ quality: 74 })`)
+ou [Squoosh](https://squoosh.app/), mantendo os nomes. Imagens de pacientes só com TCLE e nunca do
+transcurso de procedimentos (Resolução CFO-196/2019).
 
 ## Deploy
 
-**Receita oficial (free, auto-deploy):** [`docs/HOSTING.md`](docs/HOSTING.md) — tudo na Render.com via Blueprint ([`render.yaml`](render.yaml)) + GitHub Actions ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)). CI roda build+testes; só se tudo passar, dispara os Deploy Hooks da Render.
-
-Guia detalhado alternativo (Vercel + Azure) em [`docs/DEPLOY.md`](docs/DEPLOY.md).
-
-## Segurança
-
-- Senhas armazenadas apenas como hash (ASP.NET Identity / PBKDF2).
-- Autenticação por cookie HttpOnly `Secure` `SameSite=Lax`.
-- CORS restrito a origens explícitas (nunca `*`).
-- Rate limiting em `/api/analytics/events` e `/api/auth/login`.
-- Nenhum segredo neste repositório. Todas as credenciais vêm de variáveis de ambiente.
-
-## Analytics
-
-Detalhes em [`docs/ANALYTICS.md`](docs/ANALYTICS.md). Resumo: eventos de clique no WhatsApp são enviados para `/api/analytics/events`; o dashboard consome a API própria. Vercel Web Analytics é complementar e opcional.
+Receita oficial: [docs/HOSTING.md](docs/HOSTING.md) (Render via Blueprint + GitHub Actions + Cloudflare).
 
 ## Licença
 

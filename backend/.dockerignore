@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+**/TestResults/
+**/.vs/
+**/*.user
+BrunaMolina.Tests/
+# Configuração de desenvolvimento (connection string local) não vai para a imagem.
+**/appsettings.Development.json
+**/Properties/launchSettings.json

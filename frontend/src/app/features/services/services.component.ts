@@ -4,11 +4,10 @@ import { ContactSectionComponent } from '../home/sections/contact/contact-sectio
 
 @Component({
   selector: 'app-services-page',
-  standalone: true,
   imports: [ServicesSectionComponent, ContactSectionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-services-section />
+    <app-services-section [headingLevel]="1" />
     <app-contact-section />
   `,
 })

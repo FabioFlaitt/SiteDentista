@@ -1,3 +1,4 @@
+using BrunaMolina.Application.DTOs;
 using BrunaMolina.Application.Interfaces;
 using BrunaMolina.Domain.Entities;
 using BrunaMolina.Infrastructure.Persistence;
@@ -11,65 +12,76 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
 
     public AnalyticsRepository(AppDbContext db) => _db = db;
 
-    public async Task AddEventAsync(AnalyticsEvent evt, CancellationToken cancellationToken)
-    {
+    private IQueryable<AnalyticsEvent> Events => _db.AnalyticsEvents.AsNoTracking();
+
+    public async Task AddEventAsync(AnalyticsEvent evt, CancellationToken cancellationToken) =>
         await _db.AnalyticsEvents.AddAsync(evt, cancellationToken);
-    }
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken) =>
         _db.SaveChangesAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<(DateOnly Date, int Visits, int UniqueVisitors)>>
-        GetTrafficSeriesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<DailyCount>> GetDailyPageViewsAsync(
+        AnalyticsRange range, CancellationToken cancellationToken)
     {
-        var fromUtc = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var toUtc = to.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+        var rows = await AnalyticsQueries.DailyPageViews(Events, range).ToListAsync(cancellationToken);
+        return rows.Select(r => new DailyCount(DateOnly.FromDateTime(r.Day), r.PageViews, r.Visits)).ToList();
+    }
 
-        var rows = await _db.AnalyticsEvents
-            .Where(e => e.Type == AnalyticsEventType.PageView
-                        && e.OccurredAt >= fromUtc && e.OccurredAt <= toUtc)
-            .GroupBy(e => new { e.OccurredAt.Date, e.UserAgentHash })
-            .Select(g => new { g.Key.Date, Count = g.Count(), Visitor = g.Key.UserAgentHash })
-            .ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<PathCount>> GetTopPagesAsync(
+        AnalyticsRange range, int limit, CancellationToken cancellationToken)
+    {
+        var rows = await AnalyticsQueries.TopPages(Events, range, limit).ToListAsync(cancellationToken);
+        return rows.Select(r => new PathCount(r.Key, r.Count)).ToList();
+    }
 
+    public async Task<IReadOnlyList<ReferrerCount>> GetEntryReferrersAsync(
+        AnalyticsRange range, CancellationToken cancellationToken)
+    {
+        var rows = await AnalyticsQueries.EntryReferrers(Events, range).ToListAsync(cancellationToken);
+        return rows.Select(r => new ReferrerCount(r.Key, r.Count)).ToList();
+    }
+
+    public async Task<IReadOnlyList<DeviceCount>> GetPageViewsByDeviceAsync(
+        AnalyticsRange range, CancellationToken cancellationToken)
+    {
+        var rows = await AnalyticsQueries.PageViewsByDevice(Events, range).ToListAsync(cancellationToken);
+        return rows.Select(r => new DeviceCount(r.Key, r.Count)).ToList();
+    }
+
+    public Task<int> CountAsync(AnalyticsEventType type, AnalyticsRange range, CancellationToken cancellationToken) =>
+        AnalyticsQueries.InRange(Events, range).CountAsync(e => e.Type == type, cancellationToken);
+
+    public Task<DateTime?> GetLastEventAtAsync(CancellationToken cancellationToken) =>
+        Events.MaxAsync(e => (DateTime?)e.OccurredAt, cancellationToken);
+
+    public async Task<IReadOnlyList<LocationCount>> GetLocationBreakdownAsync(
+        AnalyticsRange range, int limit, CancellationToken cancellationToken)
+    {
+        var rows = await AnalyticsQueries.Locations(Events, range, limit).ToListAsync(cancellationToken);
+        return rows.Select(r => new LocationCount(r.City, r.Region ?? "", r.Country ?? "", r.Count)).ToList();
+    }
+
+    public async Task<IReadOnlyList<WhatsAppClickGroup>> GetWhatsAppClicksAsync(
+        AnalyticsRange range, CancellationToken cancellationToken)
+    {
+        var rows = await AnalyticsQueries.WhatsAppClicks(Events, range).ToListAsync(cancellationToken);
         return rows
-            .GroupBy(r => r.Date)
-            .OrderBy(g => g.Key)
-            .Select(g => (
-                Date: DateOnly.FromDateTime(g.Key),
-                Visits: g.Sum(x => x.Count),
-                UniqueVisitors: g.Select(x => x.Visitor).Distinct().Count()))
+            .Select(r => new WhatsAppClickGroup(DateOnly.FromDateTime(r.Day), r.Path, r.Device, r.Count))
             .ToList();
     }
 
-    public async Task<IReadOnlyList<(string City, string Region, string Country, int Visits)>>
-        GetLocationBreakdownAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    public async Task<int> DeleteOlderThanAsync(DateTime cutoffUtc, CancellationToken cancellationToken)
     {
-        var fromUtc = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var toUtc = to.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+        var old = _db.AnalyticsEvents.Where(e => e.OccurredAt < cutoffUtc);
+        if (_db.Database.IsRelational())
+        {
+            return await old.ExecuteDeleteAsync(cancellationToken);
+        }
 
-        var rows = await _db.AnalyticsEvents
-            .Where(e => e.OccurredAt >= fromUtc && e.OccurredAt <= toUtc
-                        && e.City != null && e.Region != null && e.Country != null)
-            .GroupBy(e => new { City = e.City!, Region = e.Region!, Country = e.Country! })
-            .Select(g => new { g.Key.City, g.Key.Region, g.Key.Country, Visits = g.Count() })
-            .OrderByDescending(x => x.Visits)
-            .Take(50)
-            .ToListAsync(cancellationToken);
-
-        return rows.Select(r => (r.City, r.Region, r.Country, r.Visits)).ToList();
-    }
-
-    public async Task<IReadOnlyList<AnalyticsEvent>> GetWhatsAppClicksAsync(
-        DateOnly from, DateOnly to, CancellationToken cancellationToken)
-    {
-        var fromUtc = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var toUtc = to.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
-
-        return await _db.AnalyticsEvents
-            .Where(e => e.Type == AnalyticsEventType.WhatsAppClick
-                        && e.OccurredAt >= fromUtc && e.OccurredAt <= toUtc)
-            .OrderBy(e => e.OccurredAt)
-            .ToListAsync(cancellationToken);
+        // Provedor em memória (testes) não suporta ExecuteDelete.
+        var rows = await old.ToListAsync(cancellationToken);
+        _db.AnalyticsEvents.RemoveRange(rows);
+        await _db.SaveChangesAsync(cancellationToken);
+        return rows.Count;
     }
 }

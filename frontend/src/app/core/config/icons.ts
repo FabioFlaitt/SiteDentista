@@ -1,0 +1,96 @@
+import { Provider } from '@angular/core';
+import {
+  Activity,
+  Anchor,
+  ArrowRight,
+  BadgeCheck,
+  BookOpen,
+  ChartLine,
+  CircleAlert,
+  Cloud,
+  CloudOff,
+  ExternalLink,
+  FileText,
+  Globe,
+  GraduationCap,
+  HeartHandshake,
+  Info,
+  Instagram,
+  KeyRound,
+  LayoutDashboard,
+  LifeBuoy,
+  Link,
+  Lock,
+  LogOut,
+  LUCIDE_ICONS,
+  LucideIconProvider,
+  MapPin,
+  Menu,
+  MessageCircle,
+  Monitor,
+  Move,
+  Navigation,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Sun,
+  Tablet,
+  UserRound,
+  WandSparkles,
+  X,
+} from 'lucide-angular';
+
+/**
+ * Ícones disponíveis para `<lucide-angular name="...">`.
+ *
+ * O lucide-angular só desenha ícones registrados em `LUCIDE_ICONS`; um nome que não
+ * esteja aqui lança erro durante a detecção de mudanças e quebra a renderização.
+ * Registrar apenas o que é usado também mantém o bundle pequeno (tree-shaking).
+ * Ao usar um ícone novo, importe-o e adicione-o a este objeto.
+ */
+export const APP_ICONS = {
+  Activity,
+  Anchor,
+  ArrowRight,
+  BadgeCheck,
+  BookOpen,
+  ChartLine,
+  CircleAlert,
+  Cloud,
+  CloudOff,
+  ExternalLink,
+  FileText,
+  Globe,
+  GraduationCap,
+  HeartHandshake,
+  Info,
+  Instagram,
+  KeyRound,
+  LayoutDashboard,
+  LifeBuoy,
+  Link,
+  Lock,
+  LogOut,
+  MapPin,
+  Menu,
+  MessageCircle,
+  Monitor,
+  Move,
+  Navigation,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Sun,
+  Tablet,
+  UserRound,
+  WandSparkles,
+  X,
+};
+
+export function provideAppIcons(): Provider {
+  return { provide: LUCIDE_ICONS, multi: true, useValue: new LucideIconProvider(APP_ICONS) };
+}

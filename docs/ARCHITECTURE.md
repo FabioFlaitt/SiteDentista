@@ -1,5 +1,13 @@
 # Arquitetura — Site Dra. Bruna Molina (Etapa 1)
 
+> **Atualização 22/11/2026.** Este documento registra as decisões originais. Mudanças desde então
+> (detalhes em [AUDITORIA.md](AUDITORIA.md)): Angular 21 LTS (era 18); API publicada na Render via
+> Docker; autenticação pelo cookie do Identity com papel `Admin` obrigatório; chaves de sessão no
+> banco; medição de acessos sem cookies com visitas e origem agregada (o modelo `analytics_events`
+> não guarda mais hash de user-agent nem URL de origem); páginas públicas pré-renderizadas no build (SSG, como previsto no ADR-006) e painel renderizado no navegador;
+> .NET 8 fora de suporte desde 10/11/2026 — migração para .NET 10 pendente.
+
+
 Documento oficial da Etapa 1 do projeto. Define arquitetura, tecnologias, versões, árvore de arquivos e decisões técnicas antes da implementação.
 
 > **Status**: Etapa 1 (arquitetura). Nenhum código do site/API foi executado, compilado ou publicado neste momento.

@@ -1,69 +1,58 @@
 # Checklist final de validação
 
-Marque cada item antes de considerar o projeto pronto para a Dra. Bruna revisar.
+Marque cada item antes de considerar o site pronto para publicação.
 
-## Dados oficiais
+## Dados oficiais e conteúdo
 
-- [ ] CRO-SP 145594 aparece em: navbar (abaixo do nome), hero, sobre, footer.
-- [ ] WhatsApp `(16) 99750-2033` abre em `wa.me/5516997502033` com mensagem pré-preenchida.
-- [ ] Instagram `@drabrunamolina` com link funcional.
-- [ ] Linktree `linktr.ee/drabrunamolina` presente no footer e no formulário de contato.
-- [ ] Endereço completo (R. Voluntários da Pátria, 2411 — Jardim Nova America, Araraquara/SP, 14801-320) usado no mapa e no botão de rota.
-- [ ] Nenhum campo biográfico ou especialização inventado. Todos os TODO marcados aguardam confirmação.
+- [ ] CRO-SP 145594 aparece no cabeçalho, no topo, em "Sobre" e no rodapé.
+- [ ] WhatsApp `(16) 99750-2033` abre `wa.me/5516997502033` com mensagem pré-preenchida.
+- [ ] Instagram e Linktree com links funcionais.
+- [ ] Endereço completo correto no rodapé, na localização e no botão de rota.
+- [ ] Nenhuma biografia, formação, especialidade, horário ou serviço inventado (itens "a confirmar").
+- [ ] Especialidade anunciada somente se registrada no CFO.
+- [ ] Imagens de pacientes só com TCLE e nunca do transcurso de procedimentos (Res. CFO-196/2019).
+- [ ] Política de Privacidade revisada pela profissional (e, se possível, assessoria jurídica).
 
 ## Site público
 
-- [ ] Mobile-first validado em 360px, 414px, 768px, 1024px, 1440px.
-- [ ] Navbar sticky, menu mobile funcional.
-- [ ] Skip link (acessibilidade) presente.
-- [ ] Botão flutuante do WhatsApp em todas as páginas públicas sem encobrir o conteúdo.
-- [ ] Página 404 personalizada.
-- [ ] Sitemap `/sitemap.xml` acessível.
-- [ ] `robots.txt` desindexa `/admin`.
-- [ ] Open Graph com título, descrição e URL por rota.
-- [ ] Canonical URL atualizado por rota.
-- [ ] `prefers-reduced-motion` respeitado.
-- [ ] Contraste texto/fundo validado (WCAG AA mínimo).
-- [ ] Navegação por teclado em todos os botões e links.
-- [ ] Nenhuma afirmação de atendimento 24h, Invisalign ou especialização sem confirmação.
+- [ ] Mobile-first validado em 360, 390, 768, 1024 e 1440 px (sem rolagem horizontal).
+- [ ] Um `<h1>` por página; links "Pular para o conteúdo" funcionando.
+- [ ] Menu do celular abre/fecha e anuncia o estado ("Abrir menu"/"Fechar menu").
+- [ ] Botão flutuante do WhatsApp não cobre o rodapé.
+- [ ] Mapa só carrega após "Mostrar mapa".
+- [ ] Página 404 personalizada com `noindex`.
+- [ ] `/sitemap.xml` e `/robots.txt` acessíveis; `/admin` com `noindex`.
+- [ ] "Ver código-fonte" de `/sobre`, `/servicos` etc. mostra o conteúdo e o título da página (prerender).
+- [ ] Prévia de link (WhatsApp/Instagram) mostra título, descrição e `og-image.jpg`.
+- [ ] Console do navegador sem erros e sem violações de CSP.
+- [ ] `prefers-reduced-motion` respeitado; navegação completa por teclado.
 
 ## Painel administrativo
 
-- [ ] Rota `/admin/dashboard` responde 401 se não autenticado.
-- [ ] Login funcional com cookie HttpOnly SameSite=Lax.
-- [ ] Logout limpa a sessão.
-- [ ] Dashboard, Tráfego, Localizações e Cliques WhatsApp carregam.
-- [ ] Selo "Dados de demonstração" visível quando `isMock=true`.
-- [ ] Em produção, nenhum selo de mock aparece.
-- [ ] Botão de sair presente.
-- [ ] Filtro de período afeta todos os cards/gráficos/tabelas.
+- [ ] `/admin/*` redireciona ao login sem sessão; a API responde 401 sem sessão e 403 sem o papel Admin.
+- [ ] Login funcional; cookie `__Host-bm_session` com `HttpOnly`, `Secure`, `SameSite=Strict`.
+- [ ] Sair encerra a sessão; troca de senha em *Conta* funciona.
+- [ ] Resumo, Acessos, Localizações, Cliques WhatsApp e Conta carregam (também no celular).
+- [ ] Sem dados: mensagem "Ainda não há acessos registrados"; Cloudflare sem configuração: "Integração não configurada".
+- [ ] Em produção nenhum selo "Dados de demonstração" aparece.
+- [ ] Filtro de período (7/30/90 dias e datas livres) afeta todos os números.
 
 ## Backend
 
 - [ ] `GET /api/health` responde 200.
-- [ ] Swagger disponível em desenvolvimento (`/swagger`).
-- [ ] CORS limitado às origens configuradas.
-- [ ] Rate limit em `/api/analytics/events` e `/api/auth/login`.
-- [ ] Senhas armazenadas via Identity (hash PBKDF2).
-- [ ] Nenhum segredo no repositório.
-- [ ] `appsettings.Development.json` sem senha real.
-- [ ] Testes unitários e de integração passando (`dotnet test`).
+- [ ] Swagger só em `Development`.
+- [ ] CORS limitado às origens configuradas (com `https://`).
+- [ ] Rate limit por IP em `/api/analytics/events` e `/api/auth/login`.
+- [ ] Respostas com `Cache-Control: no-store` e cabeçalhos de segurança.
+- [ ] Migrações aplicadas na inicialização; tabela `DataProtectionKeys` criada.
+- [ ] `dotnet test` (110 testes) e `dotnet list package --vulnerable` sem pendências.
+- [ ] **Migrar para .NET 10 LTS** (o .NET 8 saiu de suporte em 10/11/2026).
 
 ## Infraestrutura
 
-- [ ] CI frontend verde (lint + build).
-- [ ] CI backend verde (build + testes).
-- [ ] Deploy frontend configurado na Vercel.
-- [ ] Deploy backend configurado em host .NET-compatível.
-- [ ] PostgreSQL com migrations aplicadas.
-- [ ] Backup automatizado do banco (configurado no provedor).
-- [ ] Logs do backend acessíveis.
-
-## Pendências para a profissional
-
-- [ ] Validar biografia definitiva.
-- [ ] Validar lista final de serviços oferecidos.
-- [ ] Fornecer fotografia profissional autorizada.
-- [ ] Confirmar horários de funcionamento.
-- [ ] Confirmar informações sobre estacionamento/acessibilidade.
-- [ ] Trocar senha semeada do admin após primeiro login.
+- [ ] CI verde: Prettier, ESLint, `npm audit` de produção, testes e build (frontend); build, testes e auditoria NuGet (backend).
+- [ ] Domínios `www` e `api` no Cloudflare, SSL *Full (strict)*, HSTS e DNSSEC.
+- [ ] Segredo de origem (`X-Origin-Verify`) configurado no Cloudflare e na Render.
+- [ ] Postgres em plano com backup (o gratuito expira em 30 dias).
+- [ ] `AdminSeed__Enabled=false` e senha do seed apagada após o primeiro acesso.
+- [ ] 2FA nas contas Render, Cloudflare e GitHub.

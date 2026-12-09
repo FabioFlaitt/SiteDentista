@@ -1,76 +1,70 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
-import {
-  AdminAnalyticsService,
-  PeriodFilter,
-} from '../../../core/services/admin-analytics.service';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { switchMap } from 'rxjs';
+import { AdminAnalyticsService } from '../../../core/services/admin-analytics.service';
 import { WhatsAppClicksSummary } from '../../../core/models/analytics.model';
+import { LOADING, Loadable, loadable } from '../../../core/utils/loadable';
+import { PeriodFilter, formatDateBr, lastDays } from '../../../core/utils/period';
 import { PeriodFilterComponent } from '../shared/period-filter.component';
 import { MockBadgeComponent } from '../shared/mock-badge.component';
 import { LoadingSkeletonComponent } from '../../../shared/components/loading-skeleton/loading-skeleton.component';
-
-function todayIso(offset = 0): string {
-  const d = new Date();
-  d.setDate(d.getDate() - offset);
-  return d.toISOString().slice(0, 10);
-}
+import { deviceLabel, pageLabel } from '../access/admin-access.component';
 
 @Component({
   selector: 'app-admin-whatsapp',
-  standalone: true,
-  imports: [
-    CommonModule,
-    DatePipe,
-    PeriodFilterComponent,
-    MockBadgeComponent,
-    LoadingSkeletonComponent,
-  ],
+  imports: [PeriodFilterComponent, MockBadgeComponent, LoadingSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="space-y-6">
-      <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <section class="space-y-6" aria-labelledby="whatsapp-title">
+      <header class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <h1 class="text-2xl font-display">Cliques no WhatsApp</h1>
-          <p class="text-sm text-brand-600">
+          <h1 id="whatsapp-title" class="text-2xl font-display">Cliques no WhatsApp</h1>
+          <p class="text-sm text-brand-700">
             Cada clique representa uma intenção de contato, não um agendamento confirmado.
           </p>
         </div>
         <app-period-filter [value]="period()" (valueChange)="period.set($event)" />
       </header>
 
-      @if (summary(); as s) {
-        <div class="flex flex-wrap gap-2">
-          <app-mock-badge [isMock]="s.isMock" />
+      @if (loading()) {
+        <app-loading-skeleton [height]="220" />
+      } @else if (error(); as message) {
+        <div class="card border-red-200 bg-red-50 text-red-900" role="alert">
+          <p class="font-semibold">Não foi possível carregar os cliques.</p>
+          <p class="mt-1 text-sm">{{ message }}</p>
         </div>
-
+      } @else if (data(); as d) {
+        <app-mock-badge [isMock]="d.isMock" />
         <article class="card">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="font-display text-lg">Total no período</h2>
-            <span class="text-3xl font-display">{{ s.total }}</span>
+          <div class="mb-4 flex items-center justify-between">
+            <h2 class="text-lg font-display">Total no período</h2>
+            <span class="text-3xl font-display tabular-nums">{{
+              d.total.toLocaleString('pt-BR')
+            }}</span>
           </div>
-
-          @if (s.entries.length === 0) {
-            <p class="text-sm text-brand-500">Nenhum clique registrado.</p>
+          @if (rows().length === 0) {
+            <p class="text-sm text-brand-600">Nenhum clique registrado no período.</p>
           } @else {
             <div class="overflow-x-auto">
               <table class="w-full text-sm">
-                <thead class="text-left text-brand-500">
+                <caption class="sr-only">
+                  Cliques no WhatsApp por dia, página e dispositivo
+                </caption>
+                <thead class="text-left text-xs uppercase tracking-wide text-brand-600">
                   <tr>
-                    <th scope="col" class="py-2">Data/hora</th>
+                    <th scope="col" class="py-2">Dia</th>
                     <th scope="col" class="py-2">Página</th>
                     <th scope="col" class="py-2">Dispositivo</th>
                     <th scope="col" class="py-2 text-right">Cliques</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-brand-100">
-                  @for (entry of s.entries; track entry.timestamp + entry.path) {
-                    <tr>
-                      <td class="py-2">
-                        {{ entry.timestamp | date: 'short':'UTC':'pt-BR' }}
-                      </td>
-                      <td class="py-2 text-brand-700">{{ entry.path }}</td>
-                      <td class="py-2 capitalize">{{ entry.device }}</td>
-                      <td class="py-2 text-right font-semibold">{{ entry.count }}</td>
+                <tbody>
+                  @for (row of rows(); track row.key) {
+                    <tr class="border-t border-brand-100">
+                      <td class="py-2 whitespace-nowrap">{{ row.date }}</td>
+                      <td class="py-2 text-brand-800">{{ row.page }}</td>
+                      <td class="py-2">{{ row.device }}</td>
+                      <td class="py-2 text-right font-semibold tabular-nums">{{ row.count }}</td>
                     </tr>
                   }
                 </tbody>
@@ -78,8 +72,6 @@ function todayIso(offset = 0): string {
             </div>
           }
         </article>
-      } @else {
-        <app-loading-skeleton [height]="280" />
       }
     </section>
   `,
@@ -87,14 +79,29 @@ function todayIso(offset = 0): string {
 export class AdminWhatsAppComponent {
   private readonly service = inject(AdminAnalyticsService);
 
-  readonly period = signal<PeriodFilter>({ from: todayIso(29), to: todayIso() });
-  readonly summary = signal<WhatsAppClicksSummary | null>(null);
+  readonly period = signal<PeriodFilter>(lastDays(30));
+  private readonly state = toSignal(
+    toObservable(this.period).pipe(switchMap((p) => loadable(this.service.getWhatsAppClicks(p)))),
+    { initialValue: LOADING as Loadable<WhatsAppClicksSummary> },
+  );
 
-  constructor() {
-    effect(() => {
-      const p = this.period();
-      this.summary.set(null);
-      this.service.getWhatsAppClicks(p).subscribe((res) => this.summary.set(res));
-    });
-  }
+  readonly loading = computed(() => this.state().status === 'loading');
+  readonly error = computed(() => {
+    const s = this.state();
+    return s.status === 'error' ? s.message : null;
+  });
+  readonly data = computed(() => {
+    const s = this.state();
+    return s.status === 'ready' ? s.data : null;
+  });
+  readonly rows = computed(
+    () =>
+      this.data()?.entries.map((e) => ({
+        key: `${e.date}|${e.path}|${e.device}`,
+        date: formatDateBr(e.date),
+        page: pageLabel(e.path),
+        device: deviceLabel(e.device),
+        count: e.count,
+      })) ?? [],
+  );
 }

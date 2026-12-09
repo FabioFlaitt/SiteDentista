@@ -4,19 +4,27 @@
     <UserSecretsId>brunamolina-api-dev-secrets</UserSecretsId>
   </PropertyGroup>
 
+  <!--
+    A autenticação por cookie já vem no framework compartilhado (Microsoft.AspNetCore.App).
+    O pacote legado Microsoft.AspNetCore.Authentication.Cookies 2.3.0 foi removido: ele
+    trazia System.Security.Cryptography.Xml/Pkcs e WebUtilities com vulnerabilidades
+    conhecidas (GHSA-*) e não era necessário.
+  -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.Cookies" Version="2.3.0" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.10" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.10">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.34">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.9.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\BrunaMolina.Application\BrunaMolina.Application.csproj" />
     <ProjectReference Include="..\BrunaMolina.Domain\BrunaMolina.Domain.csproj" />
     <ProjectReference Include="..\BrunaMolina.Infrastructure\BrunaMolina.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BrunaMolina.Tests" />
   </ItemGroup>
 </Project>

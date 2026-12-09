@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { LucideAngularModule } from 'lucide-angular';
 import { ServiceDefinition } from '../../../core/config/site.config';
 import { WhatsAppService } from '../../../core/services/whatsapp.service';
@@ -7,8 +7,7 @@ import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-service-card',
-  standalone: true,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article
@@ -23,15 +22,9 @@ import { Router } from '@angular/router';
       <h3 class="font-display">{{ service.title }}</h3>
       <p class="text-sm text-brand-700 flex-1">{{ service.description }}</p>
       @if (!service.confirmed) {
-        <p class="text-[11px] uppercase tracking-wide text-accent-700/80">
-          Informações sob consulta
-        </p>
+        <p class="text-[11px] uppercase tracking-wide text-accent-800">Informações sob consulta</p>
       }
-      <button
-        type="button"
-        class="btn-secondary mt-auto self-start"
-        (click)="requestInfo()"
-      >
+      <button type="button" class="btn-secondary mt-auto self-start" (click)="requestInfo()">
         Solicitar informações
       </button>
     </article>

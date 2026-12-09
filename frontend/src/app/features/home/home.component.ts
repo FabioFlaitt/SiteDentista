@@ -9,7 +9,6 @@ import { ContactSectionComponent } from './sections/contact/contact-section.comp
 
 @Component({
   selector: 'app-home',
-  standalone: true,
   imports: [
     HeroComponent,
     AboutSectionComponent,

@@ -1,125 +1,100 @@
-# Hospedagem na Render + Auto-deploy via GitHub Actions
+# Hospedagem na Render + Cloudflare + auto-deploy via GitHub Actions
 
-Esta é a receita oficial para publicar o site **sem custo**, com testes obrigatórios antes de cada deploy.
+Receita oficial de publicação, com testes obrigatórios antes de cada deploy.
 
-- **Frontend (Angular)** → Render Static Site (free, CDN global).
-- **Backend (ASP.NET Core 8)** → Render Web Service (free; adormece após 15 min sem tráfego).
-- **PostgreSQL 16** → Render PostgreSQL (free 90 dias; depois migrar para Neon ou Supabase).
-- **CI/CD** → GitHub Actions roda build+testes; se tudo passar, dispara Deploy Hooks na Render.
+- **Site (Angular)** → Render *Static Site* (CDN global). O build gera HTML pronto para as páginas
+  públicas (`/sobre/index.html`…) e o shell `index.csr.html`, usado pela regra de *rewrite* para o
+  painel e rotas desconhecidas.
+- **API (ASP.NET Core 8)** → Render *Web Service* em **Docker** (`backend/Dockerfile`). A Render não
+  tem runtime .NET nativo.
+- **PostgreSQL 16** → Render PostgreSQL. ⚠️ O plano gratuito **expira 30 dias após a criação e não
+  tem backup**: para uso real, contrate um plano pago ou use um Postgres externo (Neon, Supabase).
+- **DNS, TLS, WAF e cache** → Cloudflare ([CLOUDFLARE.md](CLOUDFLARE.md)).
+- **CI/CD** → GitHub Actions roda lint, testes e auditoria de dependências; se tudo passar, chama os
+  *Deploy Hooks* da Render.
 
-> O workflow está em [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) e o Blueprint em [`render.yaml`](../render.yaml).
+Arquivos: [`render.yaml`](../render.yaml), [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml),
+[`backend/Dockerfile`](../backend/Dockerfile).
 
 ---
 
-## Passo 1 — Push para o GitHub
+## Passo 1 — Blueprint na Render
 
-```bash
-git add .
-git commit -m "feat: inicializa site Dra. Bruna Molina"
-git push origin main
-```
+1. <https://dashboard.render.com> → **New + → Blueprint** → conecte o repositório.
+2. A Render lê o `render.yaml` e cria `brunamolina-frontend`, `brunamolina-api` e `brunamolina-pg`.
+   Ela vai pedir os valores marcados como `sync: false` (segredos) — pode deixar os do Cloudflare em
+   branco por enquanto.
 
-## Passo 2 — Criar os serviços na Render via Blueprint
+## Passo 2 — Domínio próprio (obrigatório para o painel)
 
-1. Acesse https://dashboard.render.com → **New +** → **Blueprint**.
-2. Conecte o repositório `SiteDentista`.
-3. A Render lê o `render.yaml` e cria 3 recursos:
-   - `brunamolina-frontend` (Static Site)
-   - `brunamolina-api` (Web Service, .NET)
-   - `brunamolina-pg` (PostgreSQL)
-4. Confirme a criação.
+O login usa cookie `HttpOnly`, `Secure`, `SameSite=Strict` e prefixo `__Host-`. Ele só volta nas
+chamadas se o site e a API estiverem **no mesmo domínio registrável**:
 
-Os cross-refs (connection string → API, URL do backend → frontend) são preenchidos automaticamente pela Render.
+- site: `https://www.drabrunamolina.com.br`
+- API: `https://api.drabrunamolina.com.br` (já configurado em `frontend/src/environments/environment.prod.ts`)
 
-## Passo 3 — Desligar Auto-Deploy em cada serviço
+Com os endereços `*.onrender.com` o site público funciona, mas o login do painel não. Siga
+[CLOUDFLARE.md](CLOUDFLARE.md) para DNS, certificados e o segredo de origem.
 
-Para que **somente** o GitHub Actions dispare deploys depois da CI verde:
+## Passo 3 — Desligar o Auto-Deploy e copiar os Deploy Hooks
 
-Em cada serviço (`brunamolina-frontend` e `brunamolina-api`):
+Em cada serviço: *Settings → Auto-Deploy → No* e copie a URL de *Deploy Hook*. Essas URLs são
+segredos (quem tiver a URL dispara um deploy).
 
-- Settings → **Auto-Deploy** → mudar para **No**.
-- Settings → **Deploy Hook** → copiar a URL única.
+## Passo 4 — Primeiro deploy e administrador
 
-Guarde as duas URLs.
+1. Em `brunamolina-api → Environment`: `AdminSeed__Enabled=true`, `AdminSeed__Email` e
+   `AdminSeed__Password` (senha forte, 12+ caracteres com maiúscula, minúscula, número e símbolo).
+2. **Manual Deploy → Deploy latest commit**. Na inicialização a API aplica as migrações do banco
+   (se falharem, o deploy falha — de propósito), cria o papel `Admin` e o usuário administrador.
+3. Volte em *Environment*: `AdminSeed__Enabled=false` e **apague** `AdminSeed__Password`.
+4. Entre em `https://www.drabrunamolina.com.br/admin/login` e troque a senha em **Painel → Conta**.
 
-## Passo 4 — Primeiro deploy manual (semear admin)
+## Passo 5 — Segredos e variáveis no GitHub
 
-Antes do primeiro deploy, vá em `brunamolina-api` → **Environment** e defina:
+*Settings → Secrets and variables → Actions*:
 
-| Chave | Valor |
-|---|---|
-| `AdminSeed__Enabled` | `true` |
-| `AdminSeed__Email` | o e-mail da administradora |
-| `AdminSeed__Password` | uma senha forte temporária |
+| Tipo | Nome | Valor |
+|---|---|---|
+| Secret | `RENDER_FRONTEND_DEPLOY_HOOK` | Deploy Hook do site |
+| Secret | `RENDER_BACKEND_DEPLOY_HOOK` | Deploy Hook da API |
+| Variable | `FRONTEND_URL` | `https://www.drabrunamolina.com.br` |
+| Variable | `BACKEND_URL` | `https://api.drabrunamolina.com.br` (usado no health check pós-deploy) |
 
-Clique **Manual Deploy** → **Deploy latest commit**. Isso aplica as migrations e cria o usuário admin na primeira execução.
-
-**Depois do primeiro deploy bem-sucedido**, volte em Environment e mude `AdminSeed__Enabled` para `false` (e remova a senha). Clique **Save** (não precisa redeploy; a próxima inicialização ignora o seed).
-
-Teste o login em `https://<frontend>.onrender.com/admin/login` e **troque a senha** imediatamente (quando houver tela de troca de senha; por enquanto, isso é feito direto no banco).
-
-## Passo 5 — Configurar segredos no GitHub
-
-Em `Settings → Secrets and variables → Actions` do repositório:
-
-### Secrets (New repository secret)
-
-| Nome | Valor |
-|---|---|
-| `RENDER_FRONTEND_DEPLOY_HOOK` | URL copiada em Passo 3 (frontend) |
-| `RENDER_BACKEND_DEPLOY_HOOK` | URL copiada em Passo 3 (backend) |
-
-### Variables (Variables tab)
-
-| Nome | Valor |
-|---|---|
-| `FRONTEND_URL` | `https://brunamolina-frontend.onrender.com` (ou seu domínio) |
-| `BACKEND_URL` | `https://brunamolina-api.onrender.com` |
-
-A `BACKEND_URL` é usada pelo health-check pós-deploy para confirmar que o serviço subiu.
+Recomendado: proteger a branch `main` (PR + CI verde obrigatórios) e exigir 2FA na conta do GitHub.
 
 ## Passo 6 — Testar o pipeline
-
-Faça um commit qualquer na `main`:
 
 ```bash
 git commit --allow-empty -m "chore: trigger deploy"
 git push
 ```
 
-- Actions → o workflow **Build & Deploy** roda os jobs `frontend` + `backend`.
-- Se os dois passam, dispara os jobs `deploy-frontend` + `deploy-backend` em paralelo (só os que tiveram mudanças).
-- O deploy do backend aguarda `/api/health` responder 200 por até 10 minutos.
+O workflow **Build & Deploy** roda frontend (Prettier, ESLint, `npm audit` de produção, testes e
+build) e backend (build, 110 testes e verificação de pacotes NuGet vulneráveis). Só os lados com
+mudança no push são publicados; o deploy da API espera `/api/health` responder 200.
 
-Pronto. Qualquer push na `main` que passar nos testes publica automaticamente.
+## Variáveis de ambiente da API
 
----
+| Chave | Obrigatória | Observação |
+|---|---|---|
+| `ConnectionStrings__Default` | sim | vem do banco da Render (URL `postgresql://` é convertida pela API) |
+| `Cors__AllowedOrigins__0..n` | sim | origens do site, com `https://` |
+| `ASPNETCORE_ENVIRONMENT` | sim | `Production` |
+| `ReverseProxy__CloudflareOriginSecret` | sim, se a API estiver Proxied no Cloudflare | ver CLOUDFLARE.md §2.3 |
+| `Cloudflare__WebAnalytics__ApiToken/AccountId/SiteTag` | não | integração opcional (ANALYTICS.md §6) |
+| `Analytics__RetentionDays` | não | padrão 395 dias |
+| `AdminSeed__*` | só no 1º deploy | depois desligar e apagar a senha |
 
-## Observações sobre o plano Free
+## Observações do plano gratuito
 
-### Sleep do backend (15 min)
+- A API dorme após 15 min sem tráfego e leva ~1 min para acordar; o site estático não é afetado.
+  O painel mostra uma mensagem clara enquanto a API acorda.
+- Arquivos locais da API somem a cada reinício: por isso as chaves que protegem o cookie de sessão
+  ficam no banco (tabela `DataProtectionKeys`).
+- Limite de 750 horas/mês de instância gratuita por workspace.
 
-Depois de 15 min sem requisições, o Web Service free da Render adormece. A primeira requisição depois disso leva ~30 s para acordar. Para um site institucional de clínica isso é aceitável — mas a página inicial, por ser estática na Render, carrega sempre instantaneamente. Só chamadas à API (login admin, formulários, analytics) sofrem o cold start.
+## Alternativa: site na Vercel
 
-Para evitar o sleep: upgrade do Web Service para **Starter US$ 7/mês** ou use um "pinger" (UptimeRobot gratuito tocando `/api/health` a cada 5 min) — tecnicamente contra os termos da Render, mas comum.
-
-### PostgreSQL após 90 dias
-
-Opções grátis-pra-sempre:
-
-- **Neon** (https://neon.tech) — 3 GB, autoscaling, integração git-branching. **Recomendado.**
-- **Supabase** (https://supabase.com) — 500 MB, inclui painel SQL e auth.
-
-Para migrar: criar o banco no provedor novo, exportar `pg_dump` do Render, importar no destino, trocar o env `ConnectionStrings__Default` no Web Service. Nenhuma mudança de código.
-
----
-
-## Alternativa: Vercel (frontend) + Render (backend) + Neon (DB)
-
-Mesma estrutura, mas o frontend sai da Render e vai pra Vercel (DX melhor para Angular, deploy em segundos, zero sleep). Mudanças necessárias:
-
-1. Importar o repositório na Vercel; root = `frontend/`. O `vercel.json` já está configurado.
-2. Remover o serviço `brunamolina-frontend` do `render.yaml`.
-3. No workflow `deploy.yml`, trocar o passo `deploy-frontend` por `vercel --prod --token=$VERCEL_TOKEN` (ou usar o auto-deploy da Vercel direto do GitHub, sem GitHub Actions).
-
-Não é mais complexo, só adiciona uma plataforma. Fique com a Render só se preferir um único painel.
+O `frontend/vercel.json` tem os mesmos cabeçalhos de segurança e cache. Remova o serviço
+`brunamolina-frontend` do `render.yaml` e importe `frontend/` na Vercel. A API continua na Render.

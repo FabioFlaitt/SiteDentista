@@ -1,7 +1,11 @@
 import { Routes } from '@angular/router';
-import { adminAuthGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
+  // Precisa vir antes do layout público, cujo '**' captura qualquer outro caminho.
+  {
+    path: 'admin',
+    loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
+  },
   {
     path: '',
     loadComponent: () =>
@@ -10,8 +14,7 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        loadComponent: () =>
-          import('./features/home/home.component').then((m) => m.HomeComponent),
+        loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
         data: {
           title: 'Dra. Bruna Molina — Cirurgiã-Dentista em Araraquara/SP',
           description:
@@ -24,8 +27,7 @@ export const routes: Routes = [
           import('./features/about/about.component').then((m) => m.AboutComponent),
         data: {
           title: 'Sobre a Dra. Bruna Molina — CRO-SP 145594',
-          description:
-            'Conheça a Dra. Bruna Naiara Molina, cirurgiã-dentista em Araraquara/SP.',
+          description: 'Conheça a Dra. Bruna Naiara Molina, cirurgiã-dentista em Araraquara/SP.',
         },
       },
       {
@@ -56,68 +58,23 @@ export const routes: Routes = [
           description: 'Fale pelo WhatsApp, Instagram ou formulário.',
         },
       },
-    ],
-  },
-  {
-    path: 'admin',
-    children: [
       {
-        path: 'login',
+        path: 'privacidade',
         loadComponent: () =>
-          import('./features/admin/login/admin-login.component').then(
-            (m) => m.AdminLoginComponent,
-          ),
-        data: { title: 'Login administrativo' },
+          import('./features/privacy/privacy.component').then((m) => m.PrivacyComponent),
+        data: {
+          title: 'Política de Privacidade — Dra. Bruna Molina',
+          description:
+            'Como o site da Dra. Bruna Molina trata dados de visitantes: medição sem cookies, dados mínimos e seus direitos pela LGPD.',
+        },
       },
+      // 404 dentro do layout público (menu, rodapé e WhatsApp continuam disponíveis).
       {
-        path: '',
-        canActivate: [adminAuthGuard],
+        path: '**',
         loadComponent: () =>
-          import('./layout/admin-layout/admin-layout.component').then(
-            (m) => m.AdminLayoutComponent,
-          ),
-        children: [
-          { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-          {
-            path: 'dashboard',
-            loadComponent: () =>
-              import('./features/admin/dashboard/admin-dashboard.component').then(
-                (m) => m.AdminDashboardComponent,
-              ),
-            data: { title: 'Painel administrativo' },
-          },
-          {
-            path: 'traffic',
-            loadComponent: () =>
-              import('./features/admin/traffic/admin-traffic.component').then(
-                (m) => m.AdminTrafficComponent,
-              ),
-            data: { title: 'Tráfego — Painel administrativo' },
-          },
-          {
-            path: 'locations',
-            loadComponent: () =>
-              import('./features/admin/locations/admin-locations.component').then(
-                (m) => m.AdminLocationsComponent,
-              ),
-            data: { title: 'Localizações — Painel administrativo' },
-          },
-          {
-            path: 'whatsapp-clicks',
-            loadComponent: () =>
-              import('./features/admin/whatsapp-clicks/admin-whatsapp.component').then(
-                (m) => m.AdminWhatsAppComponent,
-              ),
-            data: { title: 'Cliques no WhatsApp — Painel administrativo' },
-          },
-        ],
+          import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent),
+        data: { title: 'Página não encontrada', robots: 'noindex' },
       },
     ],
-  },
-  {
-    path: '**',
-    loadComponent: () =>
-      import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent),
-    data: { title: 'Página não encontrada' },
   },
 ];

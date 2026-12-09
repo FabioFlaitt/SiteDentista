@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { siteConfig } from '../../core/config/site.config';
@@ -12,8 +12,7 @@ interface NavLink {
 
 @Component({
   selector: 'app-navbar',
-  standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, LucideAngularModule],
+  imports: [RouterLink, RouterLinkActive, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header
@@ -62,10 +61,14 @@ interface NavLink {
                  rounded-lg text-brand-900"
           [attr.aria-expanded]="menuOpen()"
           aria-controls="mobile-menu"
-          aria-label="Abrir menu"
+          [attr.aria-label]="menuOpen() ? 'Fechar menu' : 'Abrir menu'"
           (click)="toggleMenu()"
         >
-          <lucide-angular [name]="menuOpen() ? 'x' : 'menu'" [size]="24"></lucide-angular>
+          <lucide-angular
+            [name]="menuOpen() ? 'x' : 'menu'"
+            [size]="24"
+            aria-hidden="true"
+          ></lucide-angular>
         </button>
       </div>
 

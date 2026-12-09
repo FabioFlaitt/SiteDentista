@@ -4,6 +4,9 @@ namespace BrunaMolina.Application.Validation;
 
 public static class AnalyticsEventValidator
 {
+    private const int MaxRawPathLength = 512;
+    private const int MaxReferrerLength = 1024;
+
     private static readonly HashSet<string> AllowedTypes = new(StringComparer.Ordinal)
     {
         "page_view",
@@ -22,11 +25,11 @@ public static class AnalyticsEventValidator
         {
             return (false, "Tipo de evento não suportado.");
         }
-        if (string.IsNullOrWhiteSpace(request.Path) || request.Path.Length > 512)
+        if (string.IsNullOrWhiteSpace(request.Path) || request.Path.Length > MaxRawPathLength)
         {
             return (false, "Path inválido.");
         }
-        if (request.Referrer is { Length: > 1024 })
+        if (request.Referrer is { Length: > MaxReferrerLength })
         {
             return (false, "Referrer excede o tamanho permitido.");
         }

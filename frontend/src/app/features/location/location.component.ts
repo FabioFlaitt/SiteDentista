@@ -3,9 +3,8 @@ import { LocationSectionComponent } from '../home/sections/location/location-sec
 
 @Component({
   selector: 'app-location-page',
-  standalone: true,
   imports: [LocationSectionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<app-location-section />`,
+  template: `<app-location-section [headingLevel]="1" />`,
 })
 export class LocationPageComponent {}

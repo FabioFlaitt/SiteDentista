@@ -1,7 +1,13 @@
-using System.Text.Json;
+using BrunaMolina.Application.Validation;
 
 namespace BrunaMolina.Api.Middleware;
 
+/// <summary>
+/// Converte exceções em respostas problem+json. Só a mensagem de
+/// <see cref="AnalyticsValidationException"/> (texto nosso) chega ao cliente; antes,
+/// qualquer ArgumentException — inclusive de framework/banco — tinha a mensagem
+/// devolvida, o que podia expor detalhes internos.
+/// </summary>
 public sealed class GlobalExceptionMiddleware
 {
     private readonly RequestDelegate _next;
@@ -19,39 +25,24 @@ public sealed class GlobalExceptionMiddleware
         {
             await _next(context);
         }
-        catch (ArgumentException ex)
+        catch (AnalyticsValidationException ex)
         {
-            _logger.LogInformation(ex, "Validation error on {Path}", context.Request.Path);
-            await WriteProblem(context, StatusCodes.Status400BadRequest, "Dados inválidos", ex.Message);
+            await ProblemResponses.WriteAsync(context, StatusCodes.Status400BadRequest, "Dados inválidos", ex.Message);
         }
-        catch (UnauthorizedAccessException)
+        catch (BadHttpRequestException ex)
         {
-            await WriteProblem(context, StatusCodes.Status401Unauthorized, "Não autenticado", null);
+            // Ex.: corpo maior que o limite (413) ou JSON malformado.
+            await ProblemResponses.WriteAsync(context, ex.StatusCode, "Requisição inválida", null);
+        }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // Cliente desistiu da requisição; nada a responder.
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Unhandled exception on {Path}", context.Request.Path);
-            await WriteProblem(context, StatusCodes.Status500InternalServerError,
-                "Erro interno", "Ocorreu um erro inesperado.");
+            _logger.LogError(ex, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);
+            await ProblemResponses.WriteAsync(
+                context, StatusCodes.Status500InternalServerError, "Erro interno", "Ocorreu um erro inesperado.");
         }
-    }
-
-    private static async Task WriteProblem(HttpContext context, int status, string title, string? detail)
-    {
-        if (context.Response.HasStarted)
-        {
-            return;
-        }
-
-        context.Response.StatusCode = status;
-        context.Response.ContentType = "application/problem+json";
-        var problem = new
-        {
-            type = $"https://httpstatuses.com/{status}",
-            title,
-            status,
-            detail,
-        };
-        await context.Response.WriteAsync(JsonSerializer.Serialize(problem));
     }
 }

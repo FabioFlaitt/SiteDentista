@@ -1,14 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { siteConfig } from '../../../../core/config/site.config';
 import { WhatsAppService } from '../../../../core/services/whatsapp.service';
+import { ResponsiveImageComponent } from '../../../../shared/components/responsive-image/responsive-image.component';
 
 @Component({
   selector: 'app-hero',
-  standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [RouterLink, LucideAngularModule, ResponsiveImageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="section pt-10 md:pt-16" aria-labelledby="hero-title">
@@ -33,54 +32,56 @@ import { WhatsAppService } from '../../../../core/services/whatsapp.service';
               class="btn-primary"
               (click)="onWhatsAppClick($event)"
             >
-              <lucide-angular name="message-circle" [size]="18" aria-hidden="true"></lucide-angular>
+              <lucide-angular name="message-circle" [size]="18" aria-hidden="true" />
               Agendar pelo WhatsApp
+              <span class="sr-only">(abre em nova aba)</span>
             </a>
             <a routerLink="/servicos" class="btn-secondary">
-              <lucide-angular name="arrow-right" [size]="18" aria-hidden="true"></lucide-angular>
+              <lucide-angular name="arrow-right" [size]="18" aria-hidden="true" />
               Conheça os serviços
             </a>
           </div>
 
           <ul
-            class="mt-10 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs text-brand-600 max-w-md"
+            class="mt-10 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs text-brand-700 max-w-md"
             aria-label="Compromissos profissionais"
           >
             <li class="flex items-center gap-2">
-              <lucide-angular name="shield-check" [size]="16" aria-hidden="true"></lucide-angular>
+              <lucide-angular name="shield-check" [size]="16" aria-hidden="true" />
               Ética profissional
             </li>
             <li class="flex items-center gap-2">
-              <lucide-angular name="heart-handshake" [size]="16" aria-hidden="true"></lucide-angular>
+              <lucide-angular name="heart-handshake" [size]="16" aria-hidden="true" />
               Atendimento acolhedor
             </li>
             <li class="flex items-center gap-2">
-              <lucide-angular name="map-pin" [size]="16" aria-hidden="true"></lucide-angular>
+              <lucide-angular name="map-pin" [size]="16" aria-hidden="true" />
               Araraquara / SP
             </li>
           </ul>
         </div>
 
-        <figure
-          class="relative aspect-[4/5] md:aspect-[4/5] rounded-2xl overflow-hidden shadow-card
-                 bg-brand-50"
-        >
-          <img
-            src="/images/dra-bruna-portrait.jpg"
+        <figure class="relative aspect-[4/5] rounded-2xl overflow-hidden shadow-card bg-brand-50">
+          <app-responsive-image
+            name="dra-bruna-portrait"
+            [widths]="[480, 800, 960]"
+            sizes="(min-width: 1152px) 540px, (min-width: 768px) 46vw, 92vw"
             alt="Dra. Bruna Molina, cirurgiã-dentista CRO-SP 145594, no consultório em Araraquara/SP"
-            class="w-full h-full object-cover"
-            width="960"
-            height="1280"
-            fetchpriority="high"
+            [width]="960"
+            [height]="1280"
+            priority
+            imgClass="w-full h-full object-cover"
           />
-          <div
-            class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-brand-900/80 to-transparent"
+          <figcaption
+            class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-brand-900/85 to-transparent"
           >
-            <p class="text-white text-sm font-medium">{{ siteConfig.professional.name }}</p>
-            <p class="text-white/80 text-xs">
+            <span class="block text-white text-sm font-medium">{{
+              siteConfig.professional.name
+            }}</span>
+            <span class="block text-white/90 text-xs">
               {{ siteConfig.professional.title }} · {{ siteConfig.professional.registration }}
-            </p>
-          </div>
+            </span>
+          </figcaption>
         </figure>
       </div>
     </section>

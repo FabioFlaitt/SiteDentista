@@ -5,11 +5,10 @@ import { ClinicSectionComponent } from '../home/sections/clinic/clinic-section.c
 
 @Component({
   selector: 'app-about-page',
-  standalone: true,
   imports: [AboutSectionComponent, DifferentialsSectionComponent, ClinicSectionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-about-section />
+    <app-about-section [headingLevel]="1" />
     <app-differentials-section />
     <app-clinic-section />
   `,

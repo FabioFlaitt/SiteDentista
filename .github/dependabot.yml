@@ -1,0 +1,40 @@
+# Atualizações automáticas de dependências (abre PRs; o CI valida antes de qualquer merge).
+version: 2
+updates:
+  # Mantém os SHAs fixados das GitHub Actions atualizados.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      angular:
+        patterns: ['@angular/*', '@angular-devkit/*', 'typescript']
+        update-types: ['minor', 'patch']
+      dev-tooling:
+        dependency-type: development
+        update-types: ['minor', 'patch']
+    ignore:
+      # Saltos de versão principal do Angular são feitos com `ng update` (migrações).
+      - dependency-name: '@angular/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@angular-devkit/*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: nuget
+    directory: /backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      dotnet-patches:
+        patterns: ['*']
+        update-types: ['patch']

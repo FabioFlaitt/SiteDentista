@@ -1,92 +1,58 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { NgChartsModule } from 'ng2-charts';
-import { ChartConfiguration } from 'chart.js';
-import {
-  AdminAnalyticsService,
-  PeriodFilter,
-} from '../../../core/services/admin-analytics.service';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { switchMap } from 'rxjs';
+import { AdminAnalyticsService } from '../../../core/services/admin-analytics.service';
 import { LocationSummary } from '../../../core/models/analytics.model';
+import { LOADING, Loadable, loadable } from '../../../core/utils/loadable';
+import { PeriodFilter, lastDays } from '../../../core/utils/period';
 import { PeriodFilterComponent } from '../shared/period-filter.component';
 import { MockBadgeComponent } from '../shared/mock-badge.component';
+import { BarListComponent, BarListItem } from '../shared/bar-list.component';
 import { LoadingSkeletonComponent } from '../../../shared/components/loading-skeleton/loading-skeleton.component';
-
-function todayIso(offset = 0): string {
-  const d = new Date();
-  d.setDate(d.getDate() - offset);
-  return d.toISOString().slice(0, 10);
-}
 
 @Component({
   selector: 'app-admin-locations',
-  standalone: true,
-  imports: [
-    CommonModule,
-    NgChartsModule,
-    PeriodFilterComponent,
-    MockBadgeComponent,
-    LoadingSkeletonComponent,
-  ],
+  imports: [PeriodFilterComponent, MockBadgeComponent, BarListComponent, LoadingSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="space-y-6">
-      <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <section class="space-y-6" aria-labelledby="locations-title">
+      <header class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <h1 class="text-2xl font-display">Origem geográfica</h1>
-          <p class="text-sm text-brand-600">
-            Dados agregados aproximados — depende da ferramenta de analytics configurada.
+          <h1 id="locations-title" class="text-2xl font-display">Localizações</h1>
+          <p class="text-sm text-brand-700">
+            Cidades aproximadas das visualizações, informadas pelo Cloudflare (sem IP).
           </p>
         </div>
         <app-period-filter [value]="period()" (valueChange)="period.set($event)" />
       </header>
 
-      @if (summary(); as s) {
-        <div class="flex flex-wrap gap-2">
-          <app-mock-badge [isMock]="s.isMock" />
+      @if (loading()) {
+        <app-loading-skeleton [height]="220" />
+      } @else if (error(); as message) {
+        <div class="card border-red-200 bg-red-50 text-red-900" role="alert">
+          <p class="font-semibold">Não foi possível carregar as localizações.</p>
+          <p class="mt-1 text-sm">{{ message }}</p>
         </div>
-
-        @if (s.entries.length === 0) {
-          <article class="card">
-            <p class="text-sm text-brand-500">Dados indisponíveis para o período.</p>
-          </article>
-        } @else {
-          <div class="grid gap-6 lg:grid-cols-5 items-start">
-            <article class="card lg:col-span-2">
-              <h2 class="font-display text-lg mb-3">Distribuição</h2>
-              <div class="h-64">
-                <canvas
-                  baseChart
-                  [type]="'doughnut'"
-                  [data]="chartData"
-                  [options]="chartOptions"
-                ></canvas>
-              </div>
-            </article>
-            <article class="card lg:col-span-3">
-              <h2 class="font-display text-lg mb-3">Cidades</h2>
-              <table class="w-full text-sm">
-                <thead class="text-left text-brand-500">
-                  <tr>
-                    <th scope="col" class="py-2">Cidade</th>
-                    <th scope="col" class="py-2">UF</th>
-                    <th scope="col" class="py-2 text-right">Visitas</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-brand-100">
-                  @for (loc of s.entries; track loc.city) {
-                    <tr>
-                      <td class="py-2">{{ loc.city }}</td>
-                      <td class="py-2">{{ loc.region }}</td>
-                      <td class="py-2 text-right font-semibold">{{ loc.visits }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </article>
-          </div>
-        }
-      } @else {
-        <app-loading-skeleton [height]="260" />
+      } @else if (data(); as d) {
+        <app-mock-badge [isMock]="d.isMock" />
+        <article class="card">
+          <h2 class="text-lg font-display mb-3">Cidades</h2>
+          <app-bar-list
+            [items]="cities()"
+            caption="Visualizações por cidade"
+            labelHeader="Cidade / UF"
+            valueHeader="Visualizações"
+            [showShare]="true"
+            emptyText="Sem dados de localização no período."
+          />
+          @if (cities().length === 0) {
+            <p class="mt-3 text-xs text-brand-600">
+              A localização aproximada só é registrada quando a API está atrás do Cloudflare com o
+              segredo de origem configurado e a transformação “Add visitor location headers” ativa
+              (veja <code>docs/CLOUDFLARE.md</code>). Sem isso, nenhuma localização é inventada.
+            </p>
+          }
+        </article>
       }
     </section>
   `,
@@ -94,39 +60,26 @@ function todayIso(offset = 0): string {
 export class AdminLocationsComponent {
   private readonly service = inject(AdminAnalyticsService);
 
-  readonly period = signal<PeriodFilter>({ from: todayIso(29), to: todayIso() });
-  readonly summary = signal<LocationSummary | null>(null);
+  readonly period = signal<PeriodFilter>(lastDays(30));
+  private readonly state = toSignal(
+    toObservable(this.period).pipe(switchMap((p) => loadable(this.service.getLocations(p)))),
+    { initialValue: LOADING as Loadable<LocationSummary> },
+  );
 
-  chartData: ChartConfiguration<'doughnut'>['data'] = { labels: [], datasets: [] };
-  readonly chartOptions: ChartConfiguration<'doughnut'>['options'] = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: { legend: { position: 'bottom' } },
-  };
-
-  constructor() {
-    effect(() => {
-      const p = this.period();
-      this.summary.set(null);
-      this.service.getLocations(p).subscribe((res) => {
-        this.summary.set(res);
-        this.chartData = {
-          labels: res.entries.map((e) => e.city),
-          datasets: [
-            {
-              data: res.entries.map((e) => e.visits),
-              backgroundColor: [
-                '#28484f',
-                '#3f7079',
-                '#5f8f9a',
-                '#95b9c1',
-                '#c69d55',
-                '#d6b878',
-              ],
-            },
-          ],
-        };
-      });
-    });
-  }
+  readonly loading = computed(() => this.state().status === 'loading');
+  readonly error = computed(() => {
+    const s = this.state();
+    return s.status === 'error' ? s.message : null;
+  });
+  readonly data = computed(() => {
+    const s = this.state();
+    return s.status === 'ready' ? s.data : null;
+  });
+  readonly cities = computed<BarListItem[]>(
+    () =>
+      this.data()?.entries.map((e) => ({
+        label: e.region ? `${e.city} / ${e.region}` : e.city,
+        value: e.visits,
+      })) ?? [],
+  );
 }

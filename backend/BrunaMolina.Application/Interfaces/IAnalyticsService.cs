@@ -1,19 +1,22 @@
 using BrunaMolina.Application.DTOs;
-using BrunaMolina.Domain.Entities;
 
 namespace BrunaMolina.Application.Interfaces;
 
 public interface IAnalyticsService
 {
-    Task RecordEventAsync(
+    /// <summary>Grava o evento. Retorna false quando ele é descartado (ex.: robô).</summary>
+    Task<bool> RecordEventAsync(
         AnalyticsEventRequest request,
-        string? country,
-        string? region,
-        string? city,
-        string? userAgentHash,
+        AnalyticsRequestContext context,
         CancellationToken cancellationToken);
 
-    Task<TrafficSummaryDto> GetTrafficSummaryAsync(PeriodQuery query, CancellationToken cancellationToken);
+    Task<AccessOverviewDto> GetOverviewAsync(PeriodQuery query, CancellationToken cancellationToken);
     Task<LocationSummaryDto> GetLocationSummaryAsync(PeriodQuery query, CancellationToken cancellationToken);
     Task<WhatsAppClicksSummaryDto> GetWhatsAppClicksAsync(PeriodQuery query, CancellationToken cancellationToken);
+
+    /// <summary>Remove eventos além do prazo de retenção. Retorna quantos foram apagados.</summary>
+    Task<int> ApplyRetentionAsync(CancellationToken cancellationToken);
+
+    /// <summary>"Hoje" no fuso configurado.</summary>
+    DateOnly LocalToday();
 }

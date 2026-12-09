@@ -14,6 +14,19 @@ export interface ServiceDefinition {
   confirmed: boolean;
 }
 
+/**
+ * Item de formação/credencial exibido na seção "Sobre".
+ * - `confirmed: true`  → dado real, confirmado pela profissional (aparece no site).
+ * - `demo: true`       → EXEMPLO fictício, só para visualizar o layout em
+ *                        desenvolvimento; nunca é exibido em produção.
+ */
+export interface CredentialItem {
+  label: string;
+  value: string;
+  confirmed: boolean;
+  demo?: boolean;
+}
+
 export interface BusinessHours {
   day: string;
   open: string;
@@ -102,7 +115,7 @@ export const siteConfig = {
       title: 'Restaurações',
       description:
         'Recuperação de dentes com cárie ou pequenas fraturas por meio de restaurações estéticas.',
-      icon: 'wand-2',
+      icon: 'wand-sparkles',
       confirmed: false,
     },
     {
@@ -114,6 +127,41 @@ export const siteConfig = {
       confirmed: false,
     },
   ] as ServiceDefinition[],
+  /**
+   * Credenciais. Só o registro no CRO é dado confirmado hoje. Formação,
+   * especializações e áreas de atuação entram aqui quando a profissional informar
+   * (e especialidade só pode ser anunciada se estiver registrada no CFO).
+   */
+  credentials: {
+    /** Consulta pública oficial de inscritos do CRO-SP (busca por nº de inscrição ou nome). */
+    verificationUrl: 'https://cro-sp.implanta.net.br/servicosOnline/Publico/ConsultaInscritos/',
+    items: [
+      {
+        label: 'Registro profissional',
+        value: 'Cirurgiã-Dentista — CRO-SP 145594',
+        confirmed: true,
+      },
+      // Exemplos fictícios (layout). Substitua por dados reais e marque confirmed: true.
+      {
+        label: 'Formação',
+        value: 'Graduação em Odontologia — Instituição de ensino (ano)',
+        confirmed: false,
+        demo: true,
+      },
+      {
+        label: 'Aperfeiçoamento',
+        value: 'Curso ou pós-graduação na área de atuação (instituição, ano)',
+        confirmed: false,
+        demo: true,
+      },
+      {
+        label: 'Especialidade',
+        value: 'Somente se registrada no CFO, com o nº de registro de especialista',
+        confirmed: false,
+        demo: true,
+      },
+    ] as CredentialItem[],
+  },
   seo: {
     siteName: 'Dra. Bruna Molina — Odontologia',
     defaultTitle: 'Dra. Bruna Molina — Cirurgiã-Dentista em Araraquara/SP',

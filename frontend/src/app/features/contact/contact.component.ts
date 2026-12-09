@@ -3,9 +3,8 @@ import { ContactSectionComponent } from '../home/sections/contact/contact-sectio
 
 @Component({
   selector: 'app-contact-page',
-  standalone: true,
   imports: [ContactSectionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<app-contact-section />`,
+  template: `<app-contact-section [headingLevel]="1" />`,
 })
 export class ContactPageComponent {}

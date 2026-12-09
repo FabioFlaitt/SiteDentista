@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
 
 namespace BrunaMolina.Tests.Integration;
 
@@ -18,5 +19,17 @@ public sealed class HealthEndpointTests : IClassFixture<TestWebApplicationFactor
 
         response.IsSuccessStatusCode.Should().BeTrue();
         body.Should().Contain("\"status\":\"ok\"");
+    }
+
+    [Fact]
+    public async Task Get_Health_ReportsTheShortCommitOfTheRunningVersion()
+    {
+        using var factory = _factory.WithWebHostBuilder(b =>
+            b.UseSetting("RENDER_GIT_COMMIT", "0123456789abcdef0123456789abcdef01234567"));
+        using var client = factory.CreateClient();
+
+        var body = await client.GetStringAsync("/api/health");
+
+        body.Should().Contain("\"version\":\"0123456789ab\"");
     }
 }
